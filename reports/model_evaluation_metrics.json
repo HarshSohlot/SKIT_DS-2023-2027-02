@@ -1,0 +1,12 @@
+{
+  "model": "CareKart Random Forest Regressor",
+  "evaluation_samples": 1200,
+  "r2_score": 0.9811,
+  "mae_hours": 0.6986,
+  "rmse_hours": 1.0518,
+  "median_absolute_error_hours": 0.445,
+  "explained_variance_score": 0.9812,
+  "mean_error_hours": 0.0762,
+  "within_1_hour_percent": 72.92,
+  "within_2_hours_percent": 93.25
+}
