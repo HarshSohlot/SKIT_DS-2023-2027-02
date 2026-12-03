@@ -1,20 +1,17 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  HeartHandshake, 
-  MapPin, 
-  Clock, 
-  Sparkles, 
-  Truck, 
-  CheckCircle2, 
-  ShieldCheck, 
-  AlertCircle,
-  Building2,
+import {
+  X,
+  HeartHandshake,
+  MapPin,
+  Clock,
+  Sparkles,
+  Truck,
+  CheckCircle2,
   Users
 } from 'lucide-react';
 
 /**
- * Claim Food Donation Modal (Sprint 3 Web Dashboard Design - 75% Milestone)
+ * Claim Food Donation Modal
  * Allows registered NGOs to claim surplus food, assign pickup drivers, and schedule delivery.
  */
 export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) => {
@@ -61,7 +58,7 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white max-w-2xl w-full rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
-        
+
         {/* Header */}
         <div className="bg-gradient-to-r from-amber-700 via-orange-600 to-amber-800 p-6 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -105,7 +102,7 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
           </div>
 
           <div className="sm:text-right shrink-0">
-            <span className="text-xs font-bold text-slate-400 uppercase block">AI Freshness</span>
+            <span className="text-xs font-bold text-slate-400 uppercase block">Freshness</span>
             <span className="text-sm font-black text-emerald-700 flex items-center sm:justify-end gap-1">
               <Sparkles className="w-4 h-4 text-emerald-600" />
               {foodItem.expiryStatus}
@@ -118,7 +115,7 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
 
         {/* Claim Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          
+
           {/* Section 1: Portions & Pickup Window */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -234,7 +231,6 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
               />
             </div>
 
-            {/* Food Safety Compliance Checkbox */}
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
               <input
                 type="checkbox"
@@ -244,7 +240,7 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
                 className="mt-1 h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
               />
               <label htmlFor="safetyCheck" className="text-xs text-slate-600 cursor-pointer leading-relaxed">
-                <strong>Zero-Waste Food Safety Pledge:</strong> Our NGO verifies that we possess insulated food containers and will distribute this surplus meal within the AI-predicted shelf-life window.
+                <strong>Food Safety Pledge:</strong> Our NGO verifies that we possess insulated food containers and will distribute this surplus meal within the safe shelf-life window.
               </label>
             </div>
           </div>

@@ -1,12 +1,9 @@
 import React from 'react';
-import { 
-  Building2, 
-  Clock, 
-  MapPin, 
-  CheckCircle, 
-  XCircle, 
-  Bell, 
-  ArrowRight,
+import {
+  Building2,
+  Clock,
+  CheckCircle,
+  Bell,
   ShieldCheck,
   Phone
 } from 'lucide-react';
@@ -34,7 +31,7 @@ export const ClaimNotificationPanel = ({ claims, onApprove, onReject }) => {
     <div className="space-y-3">
       {claims.map((claim) => (
         <div
-          key={claim.id}
+          key={claim.id || claim.claimId}
           className="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-xs hover:shadow-md transition-all space-y-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -44,7 +41,7 @@ export const ClaimNotificationPanel = ({ claims, onApprove, onReject }) => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 text-sm">{claim.ngoName}</h4>
+                  <h4 className="font-bold text-slate-900 text-sm">{claim.ngoName || 'Partner NGO'}</h4>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" /> Verified NGO
                   </span>
@@ -56,18 +53,18 @@ export const ClaimNotificationPanel = ({ claims, onApprove, onReject }) => {
             </div>
 
             <span className="self-start sm:self-auto text-xs font-semibold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
-              Pending Donor Approval
+              {claim.status === 'APPROVED' ? 'Approved' : 'Pending Donor Approval'}
             </span>
           </div>
 
           <div className="bg-slate-50 rounded-xl p-3 text-xs grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Requested Pickup: <strong>{claim.requestedTime}</strong></span>
+              <span>Requested Pickup: <strong>{claim.requestedTime || claim.pickupWindow}</strong></span>
             </div>
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-              <span>Contact: <strong>{claim.contactPhone}</strong></span>
+              <span>Contact: <strong>{claim.contactPhone || claim.driverPhone}</strong></span>
             </div>
           </div>
 
@@ -79,13 +76,13 @@ export const ClaimNotificationPanel = ({ claims, onApprove, onReject }) => {
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button
-              onClick={() => onReject && onReject(claim.id)}
+              onClick={() => onReject && onReject(claim.id || claim.claimId)}
               className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-bold text-xs cursor-pointer transition-colors"
             >
               Decline
             </button>
             <button
-              onClick={() => onApprove && onApprove(claim.id)}
+              onClick={() => onApprove && onApprove(claim.id || claim.claimId)}
               className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
             >
               <CheckCircle className="w-3.5 h-3.5" />

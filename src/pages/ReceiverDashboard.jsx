@@ -6,70 +6,54 @@ import { StatCard } from '../components/dashboard/StatCard';
 import { ClaimFoodModal } from '../components/dashboard/ClaimFoodModal';
 import { ActiveClaimTracker } from '../components/dashboard/ActiveClaimTracker';
 import { JaipurProximityMap } from '../components/dashboard/JaipurProximityMap';
-import { NgoNeedsBoard } from '../components/dashboard/NgoNeedsBoard';
+import { MEDIA_ASSETS, getFoodImage } from '../data/mediaAssets';
 
-import { 
-  Building2, 
-  MapPin, 
-  Clock, 
-  CheckCircle, 
-  HeartHandshake, 
-  AlertCircle, 
-  Search, 
-  Filter, 
-  Sparkles, 
-  ShieldCheck, 
+import {
+  Building2,
+  MapPin,
+  HeartHandshake,
+  Search,
+  Sparkles,
   PackageCheck,
   Truck,
   Compass,
-  Megaphone,
-  Layers,
   Utensils,
   Leaf,
   Users
 } from 'lucide-react';
 
 /**
- * Revamped Receiver (NGO) Dashboard (Sprint 3 Web Dashboard Design - 75% Milestone)
- * Complete distribution portal for registered NGOs in Jaipur:
- * - Surplus Food Discovery Feed with AI shelf-life urgency
- * - Live Pickup Claims Tracker with 4-stage stepper & OTP pass
- * - Jaipur Geospatial Proximity Visualizer (FR-004)
- * - Emergency Relief Needs Broadcast Board
+ * Receiver (NGO) Dashboard
+ * Distribution portal for registered NGOs & community shelters across Jaipur.
  */
 export const ReceiverDashboard = () => {
   const { user } = useAuth();
-  const { 
-    listings: nearbyListings, 
-    claims: claimedListings, 
-    requestClaim, 
-    updateClaimStatus, 
-    metrics 
+  const {
+    listings: nearbyListings,
+    claims: claimedListings,
+    requestClaim,
+    updateClaimStatus
   } = useFoodData();
 
-  // Active view tab in DashboardLayout: 'feed' | 'tracker' | 'map' | 'needs' | 'security'
+  // Sidebar tabs: 'feed' | 'tracker' | 'map'
   const [activeTab, setActiveTab] = useState('feed');
 
-  // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [urgencyFilter, setUrgencyFilter] = useState('ALL');
 
-  // Selected food item for Claim modal
   const [selectedFoodItem, setSelectedFoodItem] = useState(null);
 
-  // Handler: When NGO confirms claim in ClaimFoodModal
   const handleConfirmClaim = (newClaim) => {
     requestClaim(newClaim);
     setActiveTab('tracker');
   };
 
-  // Handler: Update claim status (e.g. dispatched, completed)
   const handleUpdateClaimStatus = (claimId, newStatus) => {
     updateClaimStatus(claimId, newStatus);
   };
 
-  // Receiver custom sidebar navigation
+  // Receiver sidebar nav (Broadcast Relief Needs and JWT & Security Audit removed per requirements)
   const receiverNavItems = [
     {
       id: 'feed',
@@ -87,28 +71,15 @@ export const ReceiverDashboard = () => {
       id: 'map',
       label: 'Jaipur Radius Map',
       icon: Compass,
-      badge: 'FR-004'
-    },
-    {
-      id: 'needs',
-      label: 'Broadcast Relief Needs',
-      icon: Megaphone,
-      badge: 'Shortage'
-    },
-    {
-      id: 'security',
-      label: 'JWT & Security Audit',
-      icon: ShieldCheck,
-      badge: 'NFR-002'
+      badge: 'Live Map'
     }
   ];
 
-  // Filter listings
   const filteredListings = nearbyListings.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.donorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.address.toLowerCase().includes(searchTerm.toLowerCase());
+      (item.donorName && item.donorName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (item.address && item.address.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesCategory =
       categoryFilter === 'ALL' ? true : item.category === categoryFilter;
@@ -128,88 +99,52 @@ export const ReceiverDashboard = () => {
       onTabChange={setActiveTab}
       customNavItems={receiverNavItems}
       portalTitle="NGO Relief & Distribution Portal"
-      portalSubtitle="Sprint 3: 100% Complete — Surplus Feed, Geospatial Map Engine & Pickup Tracker"
-      sprintBadgeText="Sprint 3: 100% Complete"
+      portalSubtitle="Live Surplus Food Feed, Pickup Tracking & Jaipur Radius Map"
+      statusBadgeText="NGO Verified"
     >
       {/* =========================================================================
-          TAB 1: SURPLUS FOOD DISCOVERY FEED (Main NGO Feed)
+          TAB 1: SURPLUS FOOD DISCOVERY FEED
           ========================================================================= */}
       {activeTab === 'feed' && (
         <div className="space-y-8">
-          
-          {/* Welcome Banner */}
-          <div className="bg-gradient-to-r from-amber-700 via-orange-600 to-amber-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-amber-950/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-            <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="relative z-10 space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-amber-100 text-xs font-bold">
+          {/* Welcome Banner with Community Distribution Image */}
+          <div className="bg-gradient-to-r from-amber-700 via-orange-600 to-amber-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-amber-950/10 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 relative overflow-hidden">
+            <div className="lg:col-span-8 relative z-10 space-y-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-amber-100 text-xs font-bold">
                 <Building2 className="w-3.5 h-3.5 text-amber-200" />
-                <span>Jaipur NGO Food Redistribution Hub (Sprint 3: 100% Complete)</span>
+                <span>Jaipur NGO Food Redistribution Hub</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                 Welcome, {user?.name || 'Asha Food Relief Society'}!
               </h1>
-              <p className="text-amber-100 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                Browse real-time verified surplus food posted by college messes, restaurants, and catering halls across Jaipur. Claim portions to feed vulnerable families before shelf-life expires.
+              <p className="text-amber-100 text-xs sm:text-sm max-w-xl leading-relaxed">
+                Browse verified surplus food posted by restaurants, messes, and banquet halls across Jaipur. Reserve portions quickly and coordinate volunteer pickups.
               </p>
+
+              <div className="pt-1">
+                <button
+                  onClick={() => setActiveTab('map')}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-amber-900 font-black text-xs shadow-lg hover:bg-amber-50 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Compass className="w-4 h-4 text-amber-700" />
+                  <span>Open Jaipur Radius Map</span>
+                </button>
+              </div>
             </div>
 
-            <div className="relative z-10 flex items-center gap-3 shrink-0">
-              <button
-                onClick={() => setActiveTab('map')}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-amber-900 font-black text-xs shadow-lg hover:bg-amber-50 active:scale-95 transition-all cursor-pointer"
-              >
-                <Compass className="w-4 h-4 text-amber-700" />
-                <span>View Jaipur Radius Map</span>
-              </button>
+            <div className="lg:col-span-4 relative z-10">
+              <div className="rounded-2xl overflow-hidden border-2 border-white/25 shadow-lg h-40 sm:h-44">
+                <img
+                  src={MEDIA_ASSETS.communityRelief}
+                  alt="Volunteers coordinating fresh community food relief"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Metric Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              title="Nearby Surplus Food"
-              value={`${availableCount} Items`}
-              subtitle="Valid & open for pickup"
-              change="+3 today"
-              isPositive={true}
-              icon={Utensils}
-              colorScheme="amber"
-              tooltip="Food currently available from Jaipur donors"
-            />
-            <StatCard
-              title="Active Dispatches"
-              value={inProgressClaims}
-              subtitle="Volunteers en route"
-              change="Real-time OTP"
-              isPositive={true}
-              icon={Truck}
-              colorScheme="teal"
-              tooltip="Claims undergoing physical pickup and verification"
-            />
-            <StatCard
-              title="Beneficiaries Fed"
-              value={(1240 + claimedListings.length * 30).toLocaleString()}
-              subtitle="Portions delivered"
-              change="UN SDG 2"
-              isPositive={true}
-              icon={Users}
-              colorScheme="emerald"
-              tooltip="Cumulative meal portions distributed to community shelters"
-            />
-            <StatCard
-              title="Food Rescued (kg)"
-              value="520 kg"
-              subtitle="Diverted from waste"
-              change="+18% this week"
-              isPositive={true}
-              icon={Leaf}
-              colorScheme="purple"
-              tooltip="Total clean edible food rescued across Jaipur"
-            />
-          </div>
-
-          {/* Filter, Search & Food Feed Section */}
+          {/* Filter, Search & Food Feed Section (Prioritized Above Stats) */}
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -218,11 +153,10 @@ export const ReceiverDashboard = () => {
                   <span>Surplus Food Discovery Feed</span>
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Select any listing to claim portions, schedule volunteer pickup, and generate verification passes.
+                  Select any listing to claim portions, schedule volunteer pickup, and receive your OTP handover pass.
                 </p>
               </div>
 
-              {/* Urgency Filter */}
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-200/70 text-xs font-bold self-start sm:self-auto overflow-x-auto max-w-full">
                 <span className="text-[11px] font-bold text-slate-500 px-2 uppercase">Urgency:</span>
                 {['ALL', 'High', 'Moderate', 'Low'].map((urg) => (
@@ -263,75 +197,144 @@ export const ReceiverDashboard = () => {
                   <option value="ALL">All Categories</option>
                   <option value="Cooked Meal">Cooked Hot Meals</option>
                   <option value="Bakery & Bread">Bakery & Breads</option>
+                  <option value="Dairy & Sweets">Dairy & Sweets</option>
                 </select>
               </div>
             </div>
 
-            {/* Food Grid */}
+            {/* Food Grid with Dish Photos */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredListings.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white rounded-3xl border border-slate-200 hover:border-amber-400 transition-all p-6 shadow-xs hover:shadow-md flex flex-col justify-between space-y-4"
+                  className="bg-white rounded-3xl border border-slate-200 hover:border-amber-400 transition-all overflow-hidden shadow-xs hover:shadow-md flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-mono font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
+                    <div className="relative h-36 w-full bg-slate-100 overflow-hidden">
+                      <img
+                        src={getFoodImage(item)}
+                        alt={item.title}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                      <span className="absolute top-3 left-3 text-[10px] font-mono font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded">
                         #{item.id}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        <MapPin className="w-3 h-3 text-emerald-600" /> {item.distance} away
+                      <span className="absolute top-3 right-3 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/95 text-emerald-800 shadow-xs">
+                        <MapPin className="w-3 h-3 text-emerald-600" /> {item.distance}
                       </span>
+                      <h3 className="absolute bottom-3 left-4 right-4 text-base font-black text-white line-clamp-1">
+                        {item.title}
+                      </h3>
                     </div>
 
-                    <h3 className="text-base font-black text-slate-900 line-clamp-1">{item.title}</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Donor: <strong className="text-slate-800">{item.donorName}</strong>
-                    </p>
+                    <div className="p-5 space-y-3">
+                      <p className="text-xs text-slate-500 font-medium">
+                        Donor: <strong className="text-slate-800">{item.donorName || 'Partner Kitchen'}</strong>
+                      </p>
 
-                    <div className="mt-4 p-3.5 bg-slate-50 rounded-2xl space-y-2 text-xs border border-slate-100">
-                      <div className="flex justify-between">
-                        <span className="text-slate-400 font-medium">Quantity Available:</span>
-                        <span className="font-bold text-slate-800">{item.quantity}</span>
+                      <div className="p-3 bg-slate-50 rounded-2xl space-y-2 text-xs border border-slate-100">
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">Quantity Available:</span>
+                          <span className="font-bold text-slate-800">{item.quantity}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">Shelf-Life:</span>
+                          <span className="font-bold text-emerald-700 flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                            {item.expiryStatus}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">Address:</span>
+                          <span className="font-semibold text-slate-700 truncate max-w-[150px]" title={item.address}>
+                            {item.address}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400 font-medium">AI Shelf-Life:</span>
-                        <span className="font-bold text-emerald-700 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                          {item.expiryStatus}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400 font-medium">Address:</span>
-                        <span className="font-semibold text-slate-700 truncate max-w-[150px]" title={item.address}>
-                          {item.address}
-                        </span>
-                      </div>
+
+                      {item.status === 'AVAILABLE' ? (
+                        <button
+                          onClick={() => setSelectedFoodItem(item)}
+                          className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-md shadow-amber-600/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <PackageCheck className="w-4 h-4" />
+                          <span>Request Food Claim</span>
+                        </button>
+                      ) : (
+                        <div className="w-full py-2.5 text-center text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl">
+                          Claim Request Active
+                        </div>
+                      )}
                     </div>
                   </div>
-
-                  {item.status === 'AVAILABLE' ? (
-                    <button
-                      onClick={() => setSelectedFoodItem(item)}
-                      className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-md shadow-amber-600/20 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <PackageCheck className="w-4 h-4" />
-                      <span>Request Food Claim</span>
-                    </button>
-                  ) : (
-                    <div className="w-full py-2.5 text-center text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl">
-                      Claim Request Active
-                    </div>
-                  )}
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Compact 4-Block Summary Strip Moved Below Feed */}
+          <div className="pt-4 border-t border-slate-200/80 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Relief Operations Overview
+              </h3>
+              <span className="text-[11px] font-medium text-slate-400">Jaipur Network</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatCard
+                compact
+                title="Nearby Surplus Food"
+                value={`${availableCount} Items`}
+                subtitle="Open for pickup"
+                change="+3 today"
+                isPositive={true}
+                icon={Utensils}
+                colorScheme="amber"
+                tooltip="Food currently available from Jaipur donors"
+              />
+              <StatCard
+                compact
+                title="Active Dispatches"
+                value={inProgressClaims}
+                subtitle="Drivers en route"
+                change="Live OTP"
+                isPositive={true}
+                icon={Truck}
+                colorScheme="teal"
+                tooltip="Claims undergoing pickup and verification"
+              />
+              <StatCard
+                compact
+                title="Beneficiaries Fed"
+                value={(1240 + claimedListings.length * 30).toLocaleString()}
+                subtitle="Portions served"
+                change="Zero Hunger"
+                isPositive={true}
+                icon={Users}
+                colorScheme="emerald"
+                tooltip="Cumulative meal portions distributed to shelters"
+              />
+              <StatCard
+                compact
+                title="Food Rescued (kg)"
+                value="520 kg"
+                subtitle="Waste prevented"
+                change="+18% wk"
+                isPositive={true}
+                icon={Leaf}
+                colorScheme="purple"
+                tooltip="Total edible food rescued across Jaipur"
+              />
             </div>
           </div>
         </div>
       )}
 
       {/* =========================================================================
-          TAB 2: LIVE PICKUP TRACKER (Active claims & Stepper)
+          TAB 2: LIVE PICKUP TRACKER
           ========================================================================= */}
       {activeTab === 'tracker' && (
         <div className="space-y-6">
@@ -362,7 +365,7 @@ export const ReceiverDashboard = () => {
       )}
 
       {/* =========================================================================
-          TAB 3: JAIPUR PROXIMITY RADIUS MAP (Requirement FR-004)
+          TAB 3: JAIPUR PROXIMITY RADIUS MAP
           ========================================================================= */}
       {activeTab === 'map' && (
         <div className="space-y-6">
@@ -372,65 +375,11 @@ export const ReceiverDashboard = () => {
               const fullItem = nearbyListings.find((l) => l.id === hub.id) || hub;
               setSelectedFoodItem(fullItem);
             }}
-            userLocation={user?.address || "Jagatpura, Jaipur"}
+            userLocation={user?.address || 'Jagatpura, Jaipur'}
           />
         </div>
       )}
 
-      {/* =========================================================================
-          TAB 4: NGO COMMUNITY RELIEF NEEDS BOARD
-          ========================================================================= */}
-      {activeTab === 'needs' && (
-        <div className="space-y-6">
-          <NgoNeedsBoard />
-        </div>
-      )}
-
-      {/* =========================================================================
-          TAB 5: JWT & SECURITY AUDIT (Academic Viva)
-          ========================================================================= */}
-      {activeTab === 'security' && (
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-indigo-600" />
-              <span>Receiver Role Authorization & Security Audit (NFR-002)</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Verified security claims and token encapsulation for NGO distribution partners.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-800">
-              Active NGO Bearer Token Claims
-            </h3>
-            <div className="bg-slate-900 text-slate-300 p-4 rounded-2xl font-mono text-xs space-y-1.5 break-all">
-              <div className="text-amber-400 font-bold text-[11px] uppercase">
-                Decoded Token Header & Payload (RFC 7519):
-              </div>
-              <div>alg: "HS256", typ: "JWT"</div>
-              <div>sub: "{user?.email || 'ngo@asharelief.org'}"</div>
-              <div>role: "{user?.role || 'RECEIVER'}"</div>
-              <div>ngo_verification_status: "VERIFIED_501C"</div>
-              <div>geospatial_radius_authorization: "JAIPUR_ZONE_A"</div>
-            </div>
-
-            <div className="pt-2 text-xs text-slate-600 space-y-2">
-              <p>
-                <strong>Academic Requirement Mapping:</strong>
-              </p>
-              <ul className="list-disc pl-5 space-y-1 text-slate-500">
-                <li><strong>FR-001:</strong> Receiver authentication and profile management.</li>
-                <li><strong>FR-004:</strong> Proximity radius filtering based on MongoDB 2dsphere indexes.</li>
-                <li><strong>NFR-002:</strong> Tamper-proof OTP verification prevents food diversion.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Interactive Claim Food Modal */}
       <ClaimFoodModal
         isOpen={!!selectedFoodItem}
         onClose={() => setSelectedFoodItem(null)}

@@ -1,24 +1,21 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Utensils, 
-  Building2, 
-  Truck, 
-  Sparkles, 
-  CheckCircle2, 
-  ArrowRight, 
-  Clock, 
-  ShieldCheck, 
-  QrCode,
-  Heart
+import { MEDIA_ASSETS } from '../../data/mediaAssets';
+import {
+  Utensils,
+  Building2,
+  Truck,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight
 } from 'lucide-react';
 
 /**
- * Interactive Role Experience Explorer (Sprint 4: 10% Milestone)
- * Allows visitors to preview personalized workflows for Donors, NGOs, and Volunteer Drivers.
+ * Interactive Role Experience Explorer
+ * Allows visitors to preview personalized workflows with rich real-world photography.
  */
 export const RoleExplorer = () => {
-  const [selectedRole, setSelectedRole] = useState('DONOR'); // 'DONOR' | 'RECEIVER' | 'VOLUNTEER'
+  const [selectedRole, setSelectedRole] = useState('DONOR');
 
   const roles = [
     {
@@ -26,15 +23,16 @@ export const RoleExplorer = () => {
       title: 'Food Donors',
       subtitle: 'Restaurants, College Messes & Banquets',
       icon: Utensils,
-      color: 'emerald',
-      bannerBg: 'from-emerald-700 to-teal-800',
+      image: MEDIA_ASSETS.donorKitchen,
+      bannerBg: 'from-emerald-800 to-teal-900',
       badge: 'Zero Food Waste',
       headline: 'Turn Surplus into Community Relief in 60 Seconds',
-      description: 'Avoid discarding wholesome cooked meals. Log portions easily, let our machine learning engine assess safe edible shelf-life, and coordinate verified NGO pick-up without disrupting kitchen operations.',
+      description:
+        'Avoid discarding wholesome cooked meals. Log portions easily with database autocomplete, verify safe consumption windows, and coordinate smooth NGO pick-ups without disrupting kitchen operations.',
       steps: [
-        { title: 'Log Food Portions', desc: 'Specify portions, cooking time, and storage temperature.' },
-        { title: 'AI Shelf-Life Scoring', desc: 'Predicts safe consumption window before food reaches risk.' },
-        { title: '1-Click Verification', desc: 'Approve pickup requests and hand over meals via secure OTP pass.' }
+        { title: 'Log Food Portions', desc: 'Pick dish from food database, enter portions, and set storage condition.' },
+        { title: 'Smart Freshness Check', desc: 'Predicts safe consumption window so every meal stays wholesome.' },
+        { title: '1-Click Handover', desc: 'Approve pickup requests and verify driver handover via secure OTP pass.' }
       ],
       ctaText: 'Register as Food Donor',
       ctaLink: '/register?role=DONOR'
@@ -44,15 +42,16 @@ export const RoleExplorer = () => {
       title: 'NGOs & Relief Shelters',
       subtitle: 'Orphanages, Ashrams & Community Relief',
       icon: Building2,
-      color: 'amber',
-      bannerBg: 'from-amber-700 to-orange-800',
+      image: MEDIA_ASSETS.communityRelief,
+      bannerBg: 'from-amber-800 to-orange-900',
       badge: 'Verified Beneficiaries',
       headline: 'Discover & Claim Fresh Surplus Meals Across Jaipur',
-      description: 'Receive real-time notifications when food is posted within your neighborhood radius. Lock in portions with our interactive map and ensure meals reach vulnerable families before expiry.',
+      description:
+        'Receive real-time alerts when fresh food is posted within your neighborhood radius. Reserve portions using our interactive Jaipur map and coordinate pickups before meals lose freshness.',
       steps: [
-        { title: 'Live Proximity Feed', desc: 'Filter food by distance (1 km to 10 km) and freshness urgency.' },
-        { title: 'Interactive Map Booking', desc: 'Pinpoint nearby donations in Jagatpura, Malviya Nagar & Mansarovar.' },
-        { title: 'Safe Van Dispatch', desc: 'Schedule volunteers with thermal containers and digital pickup OTP.' }
+        { title: 'Live Proximity Feed', desc: 'Filter listings by distance (1 km to 10 km) and urgency level.' },
+        { title: 'Interactive OpenStreetMap', desc: 'Pinpoint nearby donations in Jagatpura, Malviya Nagar & Mansarovar.' },
+        { title: 'Safe Van Dispatch', desc: 'Assign volunteers with thermal containers and pickup OTP passes.' }
       ],
       ctaText: 'Register as NGO Partner',
       ctaLink: '/register?role=RECEIVER'
@@ -62,15 +61,16 @@ export const RoleExplorer = () => {
       title: 'Volunteers & Logistics',
       subtitle: 'Community Couriers & Pickup Drivers',
       icon: Truck,
-      color: 'blue',
-      bannerBg: 'from-blue-700 to-indigo-800',
+      image: MEDIA_ASSETS.volunteerLogistics,
+      bannerBg: 'from-blue-800 to-indigo-900',
       badge: 'Rapid Logistics',
-      headline: 'Direct Handshake Delivery with Cryptographic OTP',
-      description: 'Assist community shelters by picking up insulated meal crates. Every transfer is confirmed with a digital QR code or 6-digit OTP code, ensuring transparency and zero food diversion.',
+      headline: 'Direct Handshake Delivery with Verified OTP',
+      description:
+        'Help community shelters collect insulated meal crates from nearby donor kitchens. Every transfer is verified with a digital QR or 6-digit OTP code, ensuring transparency and food safety.',
       steps: [
-        { title: 'Instant Route Alerts', desc: 'Get route navigation straight from donor kitchen to beneficiary shelter.' },
-        { title: 'Digital Handshake', desc: 'Show donor staff your encrypted QR pass to confirm correct pickup.' },
-        { title: 'Zero Waste Impact', desc: 'Track portions delivered and personal CO2 emissions offset.' }
+        { title: 'Clear Pickup Routes', desc: 'View exact donor pickup addresses across Jaipur hubs.' },
+        { title: 'Digital Handshake', desc: 'Present your OTP pass at the donor kitchen for quick release.' },
+        { title: 'Community Impact', desc: 'Track portions delivered safely to shelter homes every day.' }
       ],
       ctaText: 'Join Distribution Network',
       ctaLink: '/register'
@@ -81,17 +81,17 @@ export const RoleExplorer = () => {
   const Icon = current.icon;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Tailored Cross-Platform Workflows</span>
+          <span>Built for Every Partner</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
           How CareKart Works for Every Role
         </h2>
         <p className="text-sm sm:text-base text-slate-600">
-          Select your organization profile below to preview how our platform optimizes your redistribution experience.
+          Select a partner profile below to preview how our platform streamlines food sharing from kitchen to community.
         </p>
       </div>
 
@@ -119,8 +119,8 @@ export const RoleExplorer = () => {
 
       {/* Interactive Experience Card */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 transition-all">
-        
-        {/* Left Column: Role Details & Steps */}
+
+        {/* Left Column */}
         <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between space-y-8">
           <div className="space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
@@ -137,10 +137,9 @@ export const RoleExplorer = () => {
             </p>
           </div>
 
-          {/* 3 Step Workflow */}
           <div className="space-y-4 pt-2">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-              Step-by-Step Redistribution Protocol:
+              Step-by-Step Redistribution Workflow:
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {current.steps.map((st, i) => (
@@ -155,32 +154,38 @@ export const RoleExplorer = () => {
             </div>
           </div>
 
-          {/* Action Link */}
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
             <Link
               to={current.ctaLink}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md"
             >
               <span>{current.ctaText}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
             <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-              Instant JWT-Secured Onboarding
+              Quick Partner Onboarding
             </span>
           </div>
         </div>
 
-        {/* Right Column: Visual Persona Preview Banner */}
+        {/* Right Column: Visual Persona Banner with Photo */}
         <div className={`lg:col-span-5 bg-gradient-to-br ${current.bannerBg} p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden`}>
+          <img
+            src={current.image}
+            alt={current.title}
+            className="absolute inset-0 w-full h-full object-cover opacity-35"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-900/30" />
+
           <div className="space-y-4 relative z-10">
-            <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20">
+            <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25">
               <Icon className="w-7 h-7 text-white" />
             </div>
 
             <div>
               <span className="text-xs font-bold text-emerald-200 uppercase tracking-wider">
-                Persona Profile
+                Partner Profile
               </span>
               <h4 className="text-2xl font-black mt-0.5">{current.title}</h4>
               <p className="text-xs text-slate-200 mt-1">{current.subtitle}</p>
@@ -189,21 +194,21 @@ export const RoleExplorer = () => {
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 space-y-2 text-xs">
               <div className="flex items-center gap-2 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                <span>Zero Hunger (SDG 2) Direct Impact</span>
+                <span>Zero Hunger Direct Community Impact</span>
               </div>
               <div className="flex items-center gap-2 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                <span>Geospatial Proximity Matching (FR-004)</span>
+                <span>Live OpenStreetMap Proximity Matching</span>
               </div>
               <div className="flex items-center gap-2 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                <span>Cryptographic OTP Pickup Verification</span>
+                <span>Verified 6-Digit OTP Pickup Handover</span>
               </div>
             </div>
           </div>
 
           <div className="pt-6 relative z-10 text-[11px] text-slate-300 border-t border-white/15 flex items-center justify-between">
-            <span>CareKart v1.4 Network</span>
+            <span>CareKart Food Network</span>
             <span>Jaipur Municipal Hubs</span>
           </div>
         </div>

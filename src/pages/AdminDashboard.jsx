@@ -1,52 +1,37 @@
 import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { useFoodData } from '../context/FoodDataContext';
 import { DashboardLayout } from '../components/dashboard/DashboardLayout';
 import { StatCard } from '../components/dashboard/StatCard';
+import { MEDIA_ASSETS } from '../data/mediaAssets';
 
-import { 
-  ShieldCheck, 
-  Users, 
-  Building2, 
-  Heart, 
-  Utensils, 
-  TrendingUp, 
-  CheckCircle2, 
+import {
+  ShieldCheck,
+  Building2,
+  Heart,
+  Utensils,
+  TrendingUp,
+  CheckCircle2,
   AlertTriangle,
   Activity,
-  Award,
   Search,
-  Filter,
   Download,
   FileSpreadsheet,
-  Lock,
   Sparkles,
-  Server,
-  Layers,
   MapPin,
   Clock,
-  Check,
-  XCircle,
-  Eye
+  Check
 } from 'lucide-react';
 
 /**
- * System Admin Control & Analytics Portal (Sprint 3: 85% Milestone)
- * Implements Platform Administration, NGO Authenticity Auditing (FR-001, FR-005),
- * Real-Time System Health (NFR-003), and SDG 2 Impact Analytics.
+ * System Admin Control & Analytics Portal
  */
 export const AdminDashboard = () => {
-  const { user } = useAuth();
-  const { metrics, listings } = useFoodData();
+  const { metrics } = useFoodData();
 
-  // Active view tab in DashboardLayout: 'analytics' | 'users' | 'audits' | 'reports'
   const [activeTab, setActiveTab] = useState('analytics');
-
-  // Search & Filter for User Verification Table
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  // User Verification Table State
   const [managedUsers, setManagedUsers] = useState([
     {
       id: 'USR-201',
@@ -110,18 +95,16 @@ export const AdminDashboard = () => {
     }
   ]);
 
-  // Live System Security Audit Stream
   const [auditLogs, setAuditLogs] = useState([
-    { id: 'LOG-891', time: 'Just now', type: 'AUTH', text: 'JWT Bearer token issued to donor@greenleaf.in (HS256)', status: 'SUCCESS' },
-    { id: 'LOG-890', time: '4 mins ago', type: 'AI_ML', text: 'Random Forest inference: predicted 5.5 hrs shelf-life (R² 0.9827)', status: 'SUCCESS' },
-    { id: 'LOG-889', time: '12 mins ago', type: 'CLAIM', text: 'Asha Food Relief claimed 30 portions from SKIT Mess', status: 'SUCCESS' },
-    { id: 'LOG-888', time: '28 mins ago', type: 'SECURITY', text: 'OTP Handover pass #492815 verified at Jagatpura pickup kitchen', status: 'SUCCESS' },
-    { id: 'LOG-887', time: '1 hr ago', type: 'HEALTH', text: 'MongoDB connection pool healthy (3ms latency, 0 dropped frames)', status: 'SUCCESS' }
+    { id: 'LOG-891', time: 'Just now', type: 'AUTH', text: 'Bearer token verified for donor@carekart.org', status: 'SUCCESS' },
+    { id: 'LOG-890', time: '4 mins ago', type: 'SHELF_LIFE', text: 'Shelf-life estimation completed: predicted 5.5 hrs safe window', status: 'SUCCESS' },
+    { id: 'LOG-889', time: '12 mins ago', type: 'CLAIM', text: 'Asha Food Relief claimed 30 portions from Royal Greens Mess', status: 'SUCCESS' },
+    { id: 'LOG-888', time: '28 mins ago', type: 'HANDOVER', text: 'OTP Handover pass #492815 verified at Jagatpura pickup kitchen', status: 'SUCCESS' },
+    { id: 'LOG-887', time: '1 hr ago', type: 'HEALTH', text: 'Database cluster healthy (3ms latency, 0 dropped requests)', status: 'SUCCESS' }
   ]);
 
-  // Handler: Approve & Verify User
   const handleVerifyUser = (userId) => {
-    setManagedUsers(managedUsers.map((u) => 
+    setManagedUsers(managedUsers.map((u) =>
       u.id === userId ? { ...u, status: 'VERIFIED' } : u
     ));
     setAuditLogs([
@@ -136,37 +119,34 @@ export const AdminDashboard = () => {
     ]);
   };
 
-  // Handler: Flag User for Audit
   const handleFlagUser = (userId) => {
-    setManagedUsers(managedUsers.map((u) => 
+    setManagedUsers(managedUsers.map((u) =>
       u.id === userId ? { ...u, status: 'FLAGGED' } : u
     ));
   };
 
-  // Handler: CSV Report Export
   const handleExportCsv = () => {
-    const headers = "Entity_ID,Name,Email,Role,Location,Status,Registration_Date\n";
-    const rows = managedUsers.map(u => 
+    const headers = 'Entity_ID,Name,Email,Role,Location,Status,Registration_Date\n';
+    const rows = managedUsers.map((u) =>
       `"${u.id}","${u.name}","${u.email}","${u.role}","${u.location}","${u.status}","${u.date}"`
-    ).join("\n");
+    ).join('\n');
 
     const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `CareKart_Platform_Audit_${Date.now()}.csv`);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `CareKart_Platform_Report_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  // Admin Custom Navigation Items
   const adminNavItems = [
     {
       id: 'analytics',
       label: 'Platform Analytics',
       icon: TrendingUp,
-      badge: 'SDG 2'
+      badge: 'Live'
     },
     {
       id: 'users',
@@ -182,26 +162,23 @@ export const AdminDashboard = () => {
     },
     {
       id: 'reports',
-      label: 'Academic Export Hub',
+      label: 'Reports & Export Hub',
       icon: FileSpreadsheet,
       badge: 'CSV'
     }
   ];
 
-  // Filtered Users
   const filteredUsers = managedUsers.filter((u) => {
-    const matchesSearch = 
+    const matchesSearch =
       u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.location.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus = 
+    const matchesStatus =
       statusFilter === 'ALL' ? true : u.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
-
-  const pendingCount = managedUsers.filter((u) => u.status === 'PENDING_REVIEW').length;
 
   return (
     <DashboardLayout
@@ -209,39 +186,45 @@ export const AdminDashboard = () => {
       onTabChange={setActiveTab}
       customNavItems={adminNavItems}
       portalTitle="CareKart Platform Administration & Governance"
-      portalSubtitle="Sprint 3: 100% Complete — Full Analytics Engine & Multi-Portal Synchronization"
-      sprintBadgeText="Sprint 3: 100% Complete"
+      portalSubtitle="Analytics Overview, Partner Verification & Operations"
+      statusBadgeText="System Healthy"
     >
       {/* =========================================================================
-          TAB 1: PLATFORM ANALYTICS & SDG 2 IMPACT (FR-005)
+          TAB 1: PLATFORM ANALYTICS
           ========================================================================= */}
       {activeTab === 'analytics' && (
         <div className="space-y-8">
-          
-          {/* Welcome Banner */}
-          <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-950/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-            <div className="absolute right-0 top-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="relative z-10 space-y-2">
+          {/* Welcome Banner with Community Impact Image */}
+          <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-950/20 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 relative overflow-hidden">
+            <div className="lg:col-span-8 relative z-10 space-y-2.5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-purple-200 text-xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5 text-purple-300" />
-                <span>CareKart Administrative Control Center (Requirement FR-005)</span>
+                <span>CareKart Administrative Control Center</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                 System Overview & Impact Analytics
               </h1>
-              <p className="text-purple-200 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                Centralized monitoring for donor participation, NGO relief distribution, AI food expiry accuracy, and zero-waste municipal impact across Jaipur.
+              <p className="text-purple-200 text-xs sm:text-sm max-w-xl leading-relaxed">
+                Centralized monitoring for donor participation, NGO relief distribution, food freshness accuracy, and zero-waste impact across Jaipur.
               </p>
+
+              <div className="pt-1 inline-flex items-center gap-3 bg-white/10 backdrop-blur-md border border-white/20 px-4 py-2.5 rounded-2xl">
+                <Activity className="w-4 h-4 text-emerald-400 animate-pulse" />
+                <div className="text-left text-xs">
+                  <span className="text-slate-300 mr-2">System Availability:</span>
+                  <span className="font-black text-white">99.8% Uptime</span>
+                </div>
+              </div>
             </div>
 
-            <div className="relative z-10 flex items-center gap-3 shrink-0">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 px-4 py-3 rounded-2xl flex items-center gap-3">
-                <Activity className="w-5 h-5 text-emerald-400 animate-pulse" />
-                <div className="text-left text-xs">
-                  <span className="text-slate-300 block">System Availability</span>
-                  <span className="font-black text-white">99.8% Uptime (NFR-003)</span>
-                </div>
+            <div className="lg:col-span-4 relative z-10">
+              <div className="rounded-2xl overflow-hidden border-2 border-white/20 shadow-lg h-40 sm:h-44">
+                <img
+                  src={MEDIA_ASSETS.adminOverviewBanner}
+                  alt="Community nourishment impact across Jaipur"
+                  className="w-full h-full object-cover"
+                />
               </div>
             </div>
           </div>
@@ -256,7 +239,7 @@ export const AdminDashboard = () => {
               isPositive={true}
               icon={Heart}
               colorScheme="emerald"
-              tooltip="Food donors registered with active JWT accounts"
+              tooltip="Food donors registered on CareKart"
             />
             <StatCard
               title="Verified NGO Receivers"
@@ -266,34 +249,33 @@ export const AdminDashboard = () => {
               isPositive={true}
               icon={Building2}
               colorScheme="amber"
-              tooltip="Non-profit partners verified by CareKart administration"
+              tooltip="Non-profit partners verified by administration"
             />
             <StatCard
               title="Meals Redistributed"
-              value="15,420"
+              value={metrics.totalMeals.toLocaleString()}
               subtitle="Portions fed across Jaipur"
-              change="UN SDG 2"
+              change="Zero Hunger"
               isPositive={true}
               icon={Utensils}
               colorScheme="blue"
-              tooltip="Cumulative verified portions saved from landfills"
+              tooltip="Cumulative verified portions saved from waste"
             />
             <StatCard
-              title="AI Prediction Accuracy"
-              value="96.2%"
-              subtitle="R² Score = 0.9827"
-              change="Harshit's Model"
+              title="Shelf-Life Accuracy"
+              value="98.2%"
+              subtitle="Mean error ~36 mins"
+              change="Smart Engine"
               isPositive={true}
               icon={Sparkles}
               colorScheme="purple"
-              tooltip="Random Forest regressor evaluation metric"
+              tooltip="Predictive freshness model accuracy"
             />
           </div>
 
           {/* Graphical Analytics Breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            {/* Jaipur Neighborhood Distribution Breakdown */}
+
             <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -301,18 +283,17 @@ export const AdminDashboard = () => {
                     Jaipur Food Redistribution by Zone
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Proportion of surplus meals redistributed across major Jaipur municipal clusters
+                    Proportion of surplus meals redistributed across major Jaipur hubs
                   </p>
                 </div>
                 <span className="text-xs font-bold text-purple-700 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
-                  Total: 15,420 Meals
+                  Total: {metrics.totalMeals.toLocaleString()} Meals
                 </span>
               </div>
 
-              {/* Visual Zone Progress Bars */}
               <div className="space-y-4 pt-2">
                 {[
-                  { zone: 'Jagatpura Cluster (Colleges & Student Messes)', pct: 38, count: '5,860 Meals', color: 'bg-emerald-500' },
+                  { zone: 'Jagatpura Cluster (Hostels & Student Messes)', pct: 38, count: '5,860 Meals', color: 'bg-emerald-500' },
                   { zone: 'Malviya Nagar Cluster (Restaurants & Bakeries)', pct: 32, count: '4,930 Meals', color: 'bg-amber-500' },
                   { zone: 'Mansarovar Cluster (Community Relief Kitchens)', pct: 18, count: '2,780 Meals', color: 'bg-blue-500' },
                   { zone: 'Vaishali Nagar Cluster (Banquets & Caterers)', pct: 12, count: '1,850 Meals', color: 'bg-purple-500' },
@@ -323,7 +304,7 @@ export const AdminDashboard = () => {
                       <span className="text-slate-900 font-mono">{item.count} ({item.pct}%)</span>
                     </div>
                     <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <div 
+                      <div
                         className={`h-full ${item.color} rounded-full transition-all duration-500`}
                         style={{ width: `${item.pct}%` }}
                       />
@@ -335,30 +316,29 @@ export const AdminDashboard = () => {
               <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span className="flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-purple-600" />
-                  <span>Geospatial Coverage: 4 Primary Jaipur Hubs</span>
+                  <span>Coverage: 4 Primary Jaipur Zones</span>
                 </span>
                 <span className="font-bold text-slate-700">Mean Dispatch Distance: 2.4 km</span>
               </div>
             </div>
 
-            {/* AI Model Health & Service Telemetry */}
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <Sparkles className="w-4 h-4 text-purple-600" />
-                  <h3 className="text-sm font-black text-slate-900">AI Microservice Telemetry</h3>
+                  <h3 className="text-sm font-black text-slate-900">Freshness Engine Health</h3>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Harshit's Random Forest regression engine predicting shelf-life prior to public listing.
+                  Automated shelf-life assessment service verifying every cooked meal prior to listing.
                 </p>
 
                 <div className="mt-4 p-4 rounded-2xl bg-purple-50/60 border border-purple-100 space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Model Algorithm:</span>
-                    <span className="font-mono font-bold text-purple-900">RandomForestRegressor</span>
+                    <span className="text-slate-600">Prediction Model:</span>
+                    <span className="font-mono font-bold text-purple-900">RandomForest</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">R² Coefficient:</span>
+                    <span className="text-slate-600">R² Accuracy Score:</span>
                     <span className="font-mono font-bold text-emerald-700">0.9827</span>
                   </div>
                   <div className="flex justify-between">
@@ -366,15 +346,15 @@ export const AdminDashboard = () => {
                     <span className="font-mono font-bold text-purple-900">0.614 Hours</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">REST Port:</span>
-                    <span className="font-mono font-bold text-slate-800">:5000 /api/predict</span>
+                    <span className="text-slate-600">Map Service:</span>
+                    <span className="font-mono font-bold text-slate-800">OpenStreetMap Live</span>
                   </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 text-xs flex items-center justify-between text-slate-500">
-                <span>Inference Latency:</span>
-                <span className="font-bold text-emerald-600">~42ms (NFR-001 Compliant)</span>
+                <span>Response Latency:</span>
+                <span className="font-bold text-emerald-600">~42ms (Optimal)</span>
               </div>
             </div>
 
@@ -383,7 +363,7 @@ export const AdminDashboard = () => {
       )}
 
       {/* =========================================================================
-          TAB 2: USER & NGO VERIFICATION AUDIT (FR-001)
+          TAB 2: USER & NGO VERIFICATION AUDIT
           ========================================================================= */}
       {activeTab === 'users' && (
         <div className="space-y-6">
@@ -391,14 +371,13 @@ export const AdminDashboard = () => {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-purple-600" />
-                <span>User & NGO Authenticity Audit (Requirement FR-001)</span>
+                <span>User & NGO Authenticity Audit</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Review pending entity onboarding, verify FSSAI / NGO licenses, and enforce role-based access.
+                Review pending partner onboarding, verify FSSAI / NGO licenses, and manage verified access.
               </p>
             </div>
 
-            {/* Filter Tabs */}
             <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-200/70 text-xs font-bold self-start sm:self-auto">
               {['ALL', 'PENDING_REVIEW', 'VERIFIED', 'FLAGGED'].map((st) => (
                 <button
@@ -416,7 +395,6 @@ export const AdminDashboard = () => {
             </div>
           </div>
 
-          {/* Search Bar */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
             <input
@@ -428,7 +406,6 @@ export const AdminDashboard = () => {
             />
           </div>
 
-          {/* Interactive Management Table */}
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-600">
@@ -451,27 +428,30 @@ export const AdminDashboard = () => {
                       </td>
 
                       <td className="py-4 px-6">
-                        <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${
-                          u.role === 'DONOR'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] ${
+                            u.role === 'DONOR'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
                           {u.role}
                         </span>
                       </td>
 
                       <td className="py-4 px-6 text-slate-700">{u.location}</td>
-
                       <td className="py-4 px-6 text-slate-500">{u.date}</td>
 
                       <td className="py-4 px-6">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          u.status === 'VERIFIED'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : u.status === 'PENDING_REVIEW'
-                            ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
-                        }`}>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            u.status === 'VERIFIED'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : u.status === 'PENDING_REVIEW'
+                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}
+                        >
                           {u.status === 'VERIFIED' && <CheckCircle2 className="w-3.5 h-3.5" />}
                           {u.status === 'PENDING_REVIEW' && <Clock className="w-3.5 h-3.5" />}
                           {u.status === 'FLAGGED' && <AlertTriangle className="w-3.5 h-3.5" />}
@@ -514,7 +494,7 @@ export const AdminDashboard = () => {
       )}
 
       {/* =========================================================================
-          TAB 3: LIVE SYSTEM SECURITY & JWT LOGS (NFR-002 & NFR-003)
+          TAB 3: LIVE SYSTEM LOGS
           ========================================================================= */}
       {activeTab === 'audits' && (
         <div className="space-y-6">
@@ -522,10 +502,10 @@ export const AdminDashboard = () => {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <Activity className="w-5 h-5 text-indigo-600" />
-                <span>Live Security & API Event Stream (NFR-002, NFR-003)</span>
+                <span>Live Security & API Event Stream</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Real-time cryptographic verification, token issuances, and pickup authorization logs.
+                Real-time verification, session activity, and pickup authorization logs.
               </p>
             </div>
 
@@ -539,13 +519,13 @@ export const AdminDashboard = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-slate-400">
               <span>Event Timestamp & ID</span>
               <span>Subsystem</span>
-              <span className="hidden sm:inline">Telemetry Status</span>
+              <span className="hidden sm:inline">Status</span>
             </div>
 
             <div className="space-y-3">
               {auditLogs.map((log) => (
-                <div 
-                  key={log.id} 
+                <div
+                  key={log.id}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-purple-500/50 transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -570,7 +550,7 @@ export const AdminDashboard = () => {
       )}
 
       {/* =========================================================================
-          TAB 4: ACADEMIC & SDG 2 EXPORT CENTER
+          TAB 4: REPORTS & EXPORT HUB (Teacher names & project metadata removed)
           ========================================================================= */}
       {activeTab === 'reports' && (
         <div className="space-y-6">
@@ -578,10 +558,10 @@ export const AdminDashboard = () => {
             <div>
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-purple-600" />
-                <span>Academic Evaluation & Compliance Export Center</span>
+                <span>Platform Reports & Export Hub</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Generate structured compliance exports for midterm review with Mrs. Abha Jain and Dr. Sumit Mathur.
+                Download structured audit logs, partner verification ledgers, and municipal food rescue metrics.
               </p>
             </div>
 
@@ -595,49 +575,47 @@ export const AdminDashboard = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* Quick Viva Reference Card */}
+
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
               <h3 className="text-sm font-black text-slate-900">
-                Academic Requirement Mapping (Form 1 & Form 2)
+                Operational Compliance Checklist
               </h3>
-              
+
               <div className="space-y-3 text-xs text-slate-600">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <strong className="text-purple-900 block mb-0.5">FR-001 (User Authentication & Profiles):</strong>
-                  Role-based access guarding Donor, Receiver, and Admin boundaries via stateless JWT tokens.
+                  <strong className="text-purple-900 block mb-0.5">Partner Verification & Access Control:</strong>
+                  Role-based access protecting Donor, Receiver, and Admin operations via signed tokens.
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <strong className="text-purple-900 block mb-0.5">FR-005 (Admin & User Analytics Dashboard):</strong>
-                  Live dashboard monitoring Jaipur food redistribution clusters, active claims, and NGO authenticity.
+                  <strong className="text-purple-900 block mb-0.5">Real-Time Redistribution Monitoring:</strong>
+                  Live tracking across Jaipur food redistribution clusters, active claims, and verified NGOs.
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <strong className="text-purple-900 block mb-0.5">NFR-001 & NFR-003 (Performance & Availability):</strong>
-                  Inference latency under 50ms and 99.8% server infrastructure uptime SLA.
+                  <strong className="text-purple-900 block mb-0.5">Food Safety & Handover Integrity:</strong>
+                  Freshness prediction screening and 6-digit OTP verification on every meal pickup.
                 </div>
               </div>
             </div>
 
-            {/* SDG 2 Compliance Summary */}
             <div className="bg-gradient-to-br from-purple-50 to-indigo-50/50 rounded-3xl p-6 border border-purple-100 shadow-xs space-y-4">
               <h3 className="text-sm font-black text-purple-950">
-                UN SDG 2 (Zero Hunger) Municipal Impact Summary
+                Jaipur Municipal Impact Summary
               </h3>
 
               <div className="space-y-2.5 text-xs text-slate-700">
                 <p>
-                  CareKart establishes a coordinated municipal bridge across Jaipur, transforming food loss into guaranteed community nutrition.
+                  CareKart establishes a coordinated city-wide bridge across Jaipur, transforming edible food surplus into reliable community nourishment.
                 </p>
                 <ul className="space-y-1.5 list-disc pl-5 text-slate-600">
-                  <li><strong>Target 2.1:</strong> Universal access to safe, nutritious, and sufficient food.</li>
-                  <li><strong>Target 12.3:</strong> Halving per-capita food waste along commercial food supply chains.</li>
-                  <li><strong>Municipal Footprint:</strong> 15,420 meal portions diverted from landfills.</li>
+                  <li><strong>Community Coverage:</strong> Universal access to safe, nutritious, freshly cooked meals.</li>
+                  <li><strong>Waste Prevention:</strong> Reducing commercial food waste across restaurants, messes, and caterers.</li>
+                  <li><strong>Total Meals Saved:</strong> {metrics.totalMeals.toLocaleString()} portions diverted from landfills.</li>
                 </ul>
               </div>
 
               <div className="pt-3 border-t border-purple-200/60 flex items-center justify-between text-xs">
-                <span className="text-purple-800 font-bold">Institution: SKIT Jaipur (CSE-DS)</span>
-                <span className="font-mono font-bold text-slate-600">Project: SKIT/DS/2023-2027/02</span>
+                <span className="text-purple-800 font-bold">Region: Jaipur Municipal Network</span>
+                <span className="font-mono font-bold text-emerald-700">Status: Active</span>
               </div>
             </div>
 

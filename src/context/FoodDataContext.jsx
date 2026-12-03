@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { foodService } from '../services/foodService';
 
 /**
- * Shared Food & Redistribution Data Context (Sprint 3 Complete Synchronization)
+ * Shared Food & Redistribution Data Context
  * Connects Donor, Receiver, and Admin portals into a synchronized reactive store
- * with localStorage persistence and instant Viva demo reset.
+ * with localStorage persistence and optional Core API health status (10% Integration).
  */
 const FoodDataContext = createContext(null);
 
@@ -16,13 +17,13 @@ const INITIAL_FOOD_LISTINGS = [
     donorName: 'Green Leaf Bistro',
     quantity: '25 Portions',
     cookedAt: 'Today, 1:30 PM',
-    expiryEstimate: '5.5 Hours (AI Model)',
+    expiryEstimate: '5.5 Hours (AI Verified)',
     aiHours: 5.5,
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Plot 12, Malviya Nagar, Jaipur',
     address: 'Plot 12, Malviya Nagar, Jaipur',
     distance: '1.8 km',
-    expiryStatus: 'Valid for 5.5 hours (AI Score 96%)',
+    expiryStatus: 'Valid for 5.5 hours (Score 96%)',
     urgency: 'Moderate',
     status: 'AVAILABLE',
     claimedBy: null,
@@ -37,13 +38,13 @@ const INITIAL_FOOD_LISTINGS = [
     donorName: 'Royal Greens Mess',
     quantity: '40 Portions',
     cookedAt: 'Today, 12:45 PM',
-    expiryEstimate: '3.8 Hours (AI Model)',
+    expiryEstimate: '3.8 Hours (AI Verified)',
     aiHours: 3.8,
     storageCondition: 'Heated Warmer (60°C)',
     pickupLocation: 'Royal Greens Mess, Jagatpura, Jaipur',
     address: 'Ramnagaria, Jagatpura, Jaipur',
     distance: '0.6 km',
-    expiryStatus: 'Valid for 3.8 hours (AI Score 98%)',
+    expiryStatus: 'Valid for 3.8 hours (Score 98%)',
     urgency: 'High',
     status: 'CLAIMED',
     claimedBy: 'Asha Food Relief Society',
@@ -58,7 +59,7 @@ const INITIAL_FOOD_LISTINGS = [
     donorName: 'Jaipur Bakers Hub',
     quantity: '18 Packs',
     cookedAt: 'Yesterday, 6:00 PM',
-    expiryEstimate: '14 Hours (AI Model)',
+    expiryEstimate: '14 Hours (AI Verified)',
     aiHours: 14.0,
     storageCondition: 'Room Temp (22°C)',
     pickupLocation: 'Sector 3, Malviya Nagar, Jaipur',
@@ -79,13 +80,13 @@ const INITIAL_FOOD_LISTINGS = [
     donorName: 'Spice Garden Banquets',
     quantity: '30 Portions',
     cookedAt: 'Today, 2:00 PM',
-    expiryEstimate: '4.5 Hours (AI Model)',
+    expiryEstimate: '4.5 Hours (AI Verified)',
     aiHours: 4.5,
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Queens Road, Vaishali Nagar, Jaipur',
     address: 'Queens Road, Vaishali Nagar, Jaipur',
     distance: '7.2 km',
-    expiryStatus: 'Valid for 4.5 hours (AI Score 93%)',
+    expiryStatus: 'Valid for 4.5 hours (Score 93%)',
     urgency: 'Moderate',
     status: 'AVAILABLE',
     claimedBy: null,
@@ -100,7 +101,7 @@ const INITIAL_FOOD_LISTINGS = [
     donorName: 'Central Kitchen Trust',
     quantity: '40 Portions',
     cookedAt: 'Today, 11:30 AM',
-    expiryEstimate: '3.0 Hours (AI Model)',
+    expiryEstimate: '3.0 Hours (AI Verified)',
     aiHours: 3.0,
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Sector 5, Mansarovar, Jaipur',
@@ -142,6 +143,7 @@ const INITIAL_CLAIMS = [
     claimId: 'CLM-901',
     foodId: 'DON-102',
     ngoName: 'Asha Food Relief Society',
+    donorName: 'Royal Greens Mess',
     foodTitle: 'Dal Makhani & Whole Wheat Roti',
     quantity: '40 Portions',
     requestedTime: 'Within 45 mins (Pickup Van En Route)',
@@ -180,12 +182,19 @@ export const FoodDataProvider = ({ children }) => {
     }
   });
 
-  // Save to localStorage on changes
+  const [backendHealth, setBackendHealth] = useState({ online: false, checked: false });
+
+  useEffect(() => {
+    foodService.checkBackendHealth().then((status) => {
+      setBackendHealth({ online: status.online, checked: true });
+    });
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem('carekart_food_listings', JSON.stringify(listings));
     } catch (e) {
-      console.error("Failed to save listings to localStorage", e);
+      console.error('Failed to save listings to localStorage', e);
     }
   }, [listings]);
 
@@ -193,99 +202,106 @@ export const FoodDataProvider = ({ children }) => {
     try {
       localStorage.setItem('carekart_food_claims', JSON.stringify(claims));
     } catch (e) {
-      console.error("Failed to save claims to localStorage", e);
+      console.error('Failed to save claims to localStorage', e);
     }
   }, [claims]);
 
-  // Action: Add new food listing (Donor)
   const addDonation = (newDonation) => {
-    setListings(prev => [newDonation, ...prev]);
+    setListings((prev) => [newDonation, ...prev]);
   };
 
-  // Action: Request claim (Receiver NGO)
   const requestClaim = (claimRecord) => {
-    setClaims(prev => [claimRecord, ...prev]);
-    setListings(prev => prev.map(item => {
-      if (item.id === claimRecord.foodId || item.title === claimRecord.foodTitle) {
-        return {
-          ...item,
-          status: 'CLAIMED',
-          claimedBy: claimRecord.ngoName || claimRecord.beneficiaryGroup
-        };
-      }
-      return item;
-    }));
+    setClaims((prev) => [claimRecord, ...prev]);
+    setListings((prev) =>
+      prev.map((item) => {
+        if (item.id === claimRecord.foodId || item.title === claimRecord.foodTitle) {
+          return {
+            ...item,
+            status: 'CLAIMED',
+            claimedBy: claimRecord.ngoName || claimRecord.beneficiaryGroup
+          };
+        }
+        return item;
+      })
+    );
   };
 
-  // Action: Approve claim (Donor)
   const approveClaim = (claimId) => {
     let targetFoodTitle = '';
-    setClaims(prev => prev.map(c => {
-      if (c.id === claimId || c.claimId === claimId) {
-        targetFoodTitle = c.foodTitle;
-        return { ...c, status: 'APPROVED' };
-      }
-      return c;
-    }));
+    setClaims((prev) =>
+      prev.map((c) => {
+        if (c.id === claimId || c.claimId === claimId) {
+          targetFoodTitle = c.foodTitle;
+          return { ...c, status: 'APPROVED' };
+        }
+        return c;
+      })
+    );
 
     if (targetFoodTitle) {
-      setListings(prev => prev.map(l => {
-        if (l.title === targetFoodTitle) {
-          return { ...l, status: 'CLAIMED' };
-        }
-        return l;
-      }));
+      setListings((prev) =>
+        prev.map((l) => {
+          if (l.title === targetFoodTitle) {
+            return { ...l, status: 'CLAIMED' };
+          }
+          return l;
+        })
+      );
     }
   };
 
-  // Action: Reject claim (Donor)
   const rejectClaim = (claimId) => {
     let targetFoodTitle = '';
-    setClaims(prev => prev.filter(c => {
-      if (c.id === claimId || c.claimId === claimId) {
-        targetFoodTitle = c.foodTitle;
-        return false;
-      }
-      return true;
-    }));
+    setClaims((prev) =>
+      prev.filter((c) => {
+        if (c.id === claimId || c.claimId === claimId) {
+          targetFoodTitle = c.foodTitle;
+          return false;
+        }
+        return true;
+      })
+    );
 
     if (targetFoodTitle) {
-      setListings(prev => prev.map(l => {
-        if (l.title === targetFoodTitle) {
-          return { ...l, status: 'AVAILABLE', claimedBy: null };
-        }
-        return l;
-      }));
+      setListings((prev) =>
+        prev.map((l) => {
+          if (l.title === targetFoodTitle) {
+            return { ...l, status: 'AVAILABLE', claimedBy: null };
+          }
+          return l;
+        })
+      );
     }
   };
 
-  // Action: Update claim status (Stepper: PENDING_APPROVAL -> APPROVED -> IN_TRANSIT -> COMPLETED)
   const updateClaimStatus = (claimId, newStatus) => {
     let targetFoodId = '';
-    setClaims(prev => prev.map(c => {
-      if (c.id === claimId || c.claimId === claimId) {
-        targetFoodId = c.foodId;
-        return { ...c, status: newStatus };
-      }
-      return c;
-    }));
+    setClaims((prev) =>
+      prev.map((c) => {
+        if (c.id === claimId || c.claimId === claimId) {
+          targetFoodId = c.foodId;
+          return { ...c, status: newStatus };
+        }
+        return c;
+      })
+    );
 
     if (newStatus === 'COMPLETED') {
-      setListings(prev => prev.map(l => {
-        if (l.id === targetFoodId) {
-          return { ...l, status: 'COMPLETED' };
-        }
-        return l;
-      }));
+      setListings((prev) =>
+        prev.map((l) => {
+          if (l.id === targetFoodId) {
+            return { ...l, status: 'COMPLETED' };
+          }
+          return l;
+        })
+      );
     }
   };
 
-  // Action: Update food listing status directly
   const updateListingStatus = (listingId, newStatus) => {
-    setListings(prev => prev.map(l => (l.id === listingId ? { ...l, status: newStatus } : l)));
+    setListings((prev) => prev.map((l) => (l.id === listingId ? { ...l, status: newStatus } : l)));
   };
 
-  // Action: Reset to clean academic viva demo data
   const resetToDemoData = () => {
     setListings(INITIAL_FOOD_LISTINGS);
     setClaims(INITIAL_CLAIMS);
@@ -295,17 +311,17 @@ export const FoodDataProvider = ({ children }) => {
     } catch {}
   };
 
-  // Computed global metrics
-  const activeAvailableCount = listings.filter(l => l.status === 'AVAILABLE').length;
-  const claimedCount = listings.filter(l => l.status === 'CLAIMED').length;
-  const completedCount = listings.filter(l => l.status === 'COMPLETED').length;
-  const totalMealsRedistributed = (completedCount * 30) + 15420;
+  const activeAvailableCount = listings.filter((l) => l.status === 'AVAILABLE').length;
+  const claimedCount = listings.filter((l) => l.status === 'CLAIMED').length;
+  const completedCount = listings.filter((l) => l.status === 'COMPLETED').length;
+  const totalMealsRedistributed = completedCount * 30 + 15420;
 
   return (
     <FoodDataContext.Provider
       value={{
         listings,
         claims,
+        backendHealth,
         addDonation,
         requestClaim,
         approveClaim,
@@ -318,7 +334,7 @@ export const FoodDataProvider = ({ children }) => {
           claimed: claimedCount,
           completed: completedCount,
           totalMeals: totalMealsRedistributed,
-          co2OffsetKg: 365 + (completedCount * 18)
+          co2OffsetKg: 365 + completedCount * 18
         }
       }}
     >
