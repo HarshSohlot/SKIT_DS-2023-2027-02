@@ -1,16 +1,9 @@
-import React, { useState } from 'react';
-import { 
-  Clock, 
-  MapPin, 
-  Phone, 
-  Truck, 
-  CheckCircle2, 
-  ShieldCheck, 
-  AlertCircle, 
-  QrCode, 
-  ChevronRight,
-  ExternalLink,
-  Navigation
+import React from 'react';
+import {
+  Clock,
+  MapPin,
+  Truck,
+  CheckCircle2
 } from 'lucide-react';
 
 /**
@@ -18,8 +11,6 @@ import {
  * Displays live progress stepper, pickup pass, and donor communication for NGOs.
  */
 export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
-  const [otpInputs, setOtpInputs] = useState({});
-
   if (!claims || claims.length === 0) {
     return (
       <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
@@ -72,19 +63,21 @@ export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
                 </div>
                 <h3 className="text-lg font-black text-slate-900">{claim.foodTitle}</h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  Donor: <strong className="text-slate-800">{claim.donorName}</strong> • {claim.quantity}
+                  Donor: <strong className="text-slate-800">{claim.donorName || 'Partner Kitchen'}</strong> • {claim.quantity}
                 </p>
               </div>
 
               {/* Status Badge */}
               <div className="flex items-center gap-2">
-                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
-                  claim.status === 'COMPLETED'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : claim.status === 'APPROVED'
-                    ? 'bg-amber-50 text-amber-800 border-amber-200'
-                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                }`}>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                    claim.status === 'COMPLETED'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : claim.status === 'APPROVED'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-blue-50 text-blue-700 border-blue-200'
+                  }`}
+                >
                   {claim.status.replace('_', ' ')}
                 </span>
               </div>
@@ -93,15 +86,13 @@ export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
             {/* Visual 4-Step Progress Stepper */}
             <div className="py-2">
               <div className="grid grid-cols-4 gap-2 relative">
-                {/* Connecting Line */}
                 <div className="absolute top-4 left-6 right-6 h-0.5 bg-slate-200 -z-0">
-                  <div 
+                  <div
                     className="h-full bg-amber-500 transition-all duration-300"
                     style={{ width: `${((currentStep - 1) / 3) * 100}%` }}
                   />
                 </div>
 
-                {/* Steps */}
                 {[
                   { step: 1, title: 'Requested', desc: 'Awaiting Donor' },
                   { step: 2, title: 'Approved', desc: 'Pass Generated' },
@@ -113,11 +104,13 @@ export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
 
                   return (
                     <div key={s.step} className="flex flex-col items-center text-center relative z-10">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
-                        isDone
-                          ? 'bg-amber-600 text-white shadow-xs ring-4 ring-amber-100'
-                          : 'bg-white border-2 border-slate-300 text-slate-400'
-                      }`}>
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
+                          isDone
+                            ? 'bg-amber-600 text-white shadow-xs ring-4 ring-amber-100'
+                            : 'bg-white border-2 border-slate-300 text-slate-400'
+                        }`}
+                      >
                         {isDone ? <CheckCircle2 className="w-4 h-4" /> : s.step}
                       </div>
                       <span className={`text-xs font-bold mt-2 ${isCurrent ? 'text-amber-900' : 'text-slate-600'}`}>
@@ -186,7 +179,7 @@ export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
                     onClick={() => onUpdateStatus && onUpdateStatus(claim.claimId, 'APPROVED')}
                     className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl cursor-pointer transition-colors"
                   >
-                    Simulate Donor Approval
+                    Approve Pickup Pass
                   </button>
                 )}
 

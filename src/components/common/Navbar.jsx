@@ -1,21 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { 
-  HeartHandshake, 
-  User, 
-  LogOut, 
-  LayoutDashboard, 
-  Menu, 
-  X, 
-  ShieldCheck, 
-  Building2, 
-  Heart,
-  Sparkles
+import {
+  HeartHandshake,
+  User,
+  LogOut,
+  LayoutDashboard,
+  Menu,
+  X,
+  ShieldCheck,
+  Building2,
+  Heart
 } from 'lucide-react';
 
 export const Navbar = () => {
-  const { user, isAuthenticated, logout, isMockMode } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -59,17 +58,9 @@ export const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-      {/* Top Banner when running in Demo/Presentation mode */}
-      {isMockMode && (
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white text-xs py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-          <span>CareKart Demo Mode Active — Backend Spring Boot offline fallback enabled for viva presentation.</span>
-        </div>
-      )}
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
-          
+
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform duration-200">
@@ -79,9 +70,6 @@ export const Navbar = () => {
               <div className="flex items-center gap-1.5">
                 <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
                   Care<span className="text-emerald-600">Kart</span>
-                </span>
-                <span className="text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 hidden sm:inline-block">
-                  SDG 2
                 </span>
               </div>
               <p className="text-[11px] font-medium text-slate-500 hidden sm:block -mt-1">
@@ -95,14 +83,14 @@ export const Navbar = () => {
             <Link to="/" className="hover:text-emerald-600 transition-colors">
               Home
             </Link>
-            <a href="#about" className="hover:text-emerald-600 transition-colors">
-              About Project
+            <a href="/#surplus-feed" className="hover:text-emerald-600 transition-colors">
+              Live Surplus
             </a>
-            <a href="#workflow" className="hover:text-emerald-600 transition-colors">
+            <a href="/#workflow" className="hover:text-emerald-600 transition-colors">
               How It Works
             </a>
-            <a href="#sdg" className="hover:text-emerald-600 transition-colors">
-              Zero Hunger Mission
+            <a href="/#stories" className="hover:text-emerald-600 transition-colors">
+              Community Impact
             </a>
           </nav>
 
@@ -135,7 +123,7 @@ export const Navbar = () => {
                   <button
                     onClick={handleLogout}
                     title="Sign Out"
-                    className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition-colors"
+                    className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
@@ -183,14 +171,14 @@ export const Navbar = () => {
             Home
           </Link>
           <a
-            href="#about"
+            href="/#surplus-feed"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-100"
           >
-            About Project
+            Live Surplus
           </a>
           <a
-            href="#workflow"
+            href="/#workflow"
             onClick={() => setMobileMenuOpen(false)}
             className="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-100"
           >

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, QrCode, ShieldCheck, CheckCircle2, Clock, MapPin, Download } from 'lucide-react';
+import { X, QrCode, CheckCircle2, Clock, MapPin } from 'lucide-react';
 
 /**
  * Handover & Verification QR Pass Modal
@@ -13,7 +13,7 @@ export const PickupQrModal = ({ isOpen, onClose, item, onConfirmHandover }) => {
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white max-w-md w-full rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-800 to-teal-800 p-6 text-white text-center relative">
           <button
@@ -32,7 +32,7 @@ export const PickupQrModal = ({ isOpen, onClose, item, onConfirmHandover }) => {
         </div>
 
         <div className="p-6 text-center space-y-5">
-          
+
           {/* Simulated QR Code Box */}
           <div className="bg-slate-50 border-2 border-dashed border-emerald-300 rounded-2xl p-6 mx-auto w-48 h-48 flex flex-col items-center justify-center shadow-inner relative group">
             <div className="grid grid-cols-6 gap-1 w-32 h-32 p-1 bg-white border border-slate-200 rounded-lg shadow-xs">

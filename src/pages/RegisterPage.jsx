@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { 
-  HeartHandshake, 
-  Mail, 
-  Lock, 
-  User, 
-  Phone, 
-  MapPin, 
-  Building, 
-  Heart, 
-  Building2, 
-  ShieldCheck, 
+import { MEDIA_ASSETS } from '../data/mediaAssets';
+import {
+  HeartHandshake,
+  Mail,
+  Lock,
+  User,
+  Phone,
+  MapPin,
+  Heart,
+  Building2,
   ArrowRight,
   AlertCircle,
   Loader2,
@@ -51,7 +50,6 @@ export const RegisterPage = () => {
     e.preventDefault();
     setError('');
 
-    // Client-side validations
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -81,26 +79,72 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-160px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50/60">
-      <div className="max-w-xl w-full">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20 mb-4">
-            <HeartHandshake className="w-9 h-9" />
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-slate-50/70">
+      <div className="max-w-5xl w-full bg-white rounded-3xl shadow-2xl shadow-slate-200/60 border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+        {/* Left Customer-Friendly Visual Panel */}
+        <div className="lg:col-span-4 relative hidden lg:flex flex-col justify-between p-8 text-white bg-emerald-950">
+          <img
+            src={MEDIA_ASSETS.donorKitchen}
+            alt="Kitchen partner packing surplus meals"
+            className="absolute inset-0 w-full h-full object-cover opacity-50"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/65 to-slate-900/50" />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-white shadow-md">
+              <HeartHandshake className="w-6 h-6" />
+            </div>
+            <span className="text-xl font-black tracking-tight">CareKart</span>
           </div>
-          <h1 className="text-3xl font-black tracking-tight text-slate-900">
-            Join CareKart Network
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Join our mission to eliminate hunger and reduce edible food waste (SDG 2)
-          </p>
+
+          <div className="relative z-10 space-y-4">
+            <h2 className="text-2xl font-black leading-tight">
+              Join Jaipur's Zero Food Waste Network
+            </h2>
+            <p className="text-xs text-emerald-100/90 leading-relaxed">
+              Whether you run a restaurant, hostel mess, banquet, or community relief NGO, onboarding takes less than 2 minutes.
+            </p>
+            <div className="space-y-2 text-xs text-emerald-100">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Smart freshness & shelf-life check</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Live neighborhood radius matching</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>OTP verified pickups</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200/80 p-8 sm:p-10">
-          
-          {/* Error Message */}
+        {/* Right Form Panel */}
+        <div className="lg:col-span-8 p-6 sm:p-10">
+          {/* Mobile Header Image */}
+          <div className="lg:hidden relative h-32 rounded-2xl overflow-hidden mb-5">
+            <img
+              src={MEDIA_ASSETS.donorKitchen}
+              alt="Kitchen partner"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 to-transparent flex items-end p-4">
+              <span className="text-white font-black text-base">Join CareKart Network</span>
+            </div>
+          </div>
+
+          <div className="mb-6">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+              Create Your CareKart Account
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Join our mission to nourish communities and reduce edible food waste
+            </p>
+          </div>
+
           {error && (
             <div className="mb-6 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -108,8 +152,7 @@ export const RegisterPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Step 1: Select User Role */}
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -119,13 +162,13 @@ export const RegisterPage = () => {
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, role: 'DONOR', organizationType: 'Restaurant / Mess' })}
-                  className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                  className={`flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${
                     formData.role === 'DONOR'
                       ? 'border-emerald-600 bg-emerald-50/60 text-emerald-900'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >
-                  <Heart className={`w-6 h-6 mb-1.5 ${formData.role === 'DONOR' ? 'text-emerald-600' : 'text-slate-400'}`} />
+                  <Heart className={`w-5 h-5 mb-1 ${formData.role === 'DONOR' ? 'text-emerald-600' : 'text-slate-400'}`} />
                   <span className="font-bold text-sm">Food Donor</span>
                   <span className="text-[11px] text-slate-500 text-center mt-0.5">Restaurant, Mess, Event or Individual</span>
                 </button>
@@ -133,22 +176,22 @@ export const RegisterPage = () => {
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, role: 'RECEIVER', organizationType: 'Registered NGO' })}
-                  className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                  className={`flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${
                     formData.role === 'RECEIVER'
                       ? 'border-amber-600 bg-amber-50/60 text-amber-900'
                       : 'border-slate-200 hover:border-slate-300 text-slate-600'
                   }`}
                 >
-                  <Building2 className={`w-6 h-6 mb-1.5 ${formData.role === 'RECEIVER' ? 'text-amber-600' : 'text-slate-400'}`} />
+                  <Building2 className={`w-5 h-5 mb-1 ${formData.role === 'RECEIVER' ? 'text-amber-600' : 'text-slate-400'}`} />
                   <span className="font-bold text-sm">Food Receiver</span>
                   <span className="text-[11px] text-slate-500 text-center mt-0.5">NGO, Shelter, or Community Helper</span>
                 </button>
               </div>
             </div>
 
-            {/* Name / Organization Name */}
+            {/* Name */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 {formData.role === 'DONOR' ? 'Donor / Restaurant Name' : 'NGO / Shelter Name'}
               </label>
               <div className="relative">
@@ -161,16 +204,16 @@ export const RegisterPage = () => {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder={formData.role === 'DONOR' ? 'e.g. Royal Greens Mess / Green Bistro' : 'e.g. Hope Food Foundation'}
-                  className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                  placeholder={formData.role === 'DONOR' ? 'e.g. Royal Greens Mess / Green Leaf Bistro' : 'e.g. Asha Food Relief NGO'}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                 />
               </div>
             </div>
 
-            {/* Email & Phone in 2 Columns */}
+            {/* Email & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Email Address
                 </label>
                 <div className="relative">
@@ -184,13 +227,13 @@ export const RegisterPage = () => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="contact@domain.com"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Phone Number
                 </label>
                 <div className="relative">
@@ -204,7 +247,7 @@ export const RegisterPage = () => {
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="+91 98765 43210"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
@@ -213,7 +256,7 @@ export const RegisterPage = () => {
             {/* Address & City */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Address / Landmark
                 </label>
                 <div className="relative">
@@ -227,13 +270,13 @@ export const RegisterPage = () => {
                     value={formData.address}
                     onChange={handleChange}
                     placeholder="Street, Area, Landmark"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   City
                 </label>
                 <input
@@ -243,7 +286,7 @@ export const RegisterPage = () => {
                   value={formData.city}
                   onChange={handleChange}
                   placeholder="Jaipur"
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                 />
               </div>
             </div>
@@ -251,7 +294,7 @@ export const RegisterPage = () => {
             {/* Password & Confirm Password */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -265,13 +308,13 @@ export const RegisterPage = () => {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Confirm Password
                 </label>
                 <div className="relative">
@@ -285,13 +328,12 @@ export const RegisterPage = () => {
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Terms checkbox */}
             <div className="flex items-start gap-2.5 pt-1">
               <input
                 type="checkbox"
@@ -302,20 +344,19 @@ export const RegisterPage = () => {
                 className="mt-1 w-4 h-4 text-emerald-600 rounded-sm border-slate-300 focus:ring-emerald-500 cursor-pointer"
               />
               <label htmlFor="agreeTerms" className="text-xs text-slate-600 cursor-pointer leading-relaxed">
-                I agree to the <span className="font-semibold text-emerald-700">CareKart Community Food Safety Charter</span> and pledge to ensure genuine edible food redistribution.
+                I agree to the <span className="font-semibold text-emerald-700">CareKart Community Food Safety Charter</span> and pledge to ensure safe, hygienic food redistribution.
               </label>
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-4 py-3.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold rounded-2xl shadow-md shadow-emerald-600/30 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
+              className="w-full mt-2 py-3.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold rounded-2xl shadow-md shadow-emerald-600/30 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Registering Profile & Creating JWT Token...</span>
+                  <span>Creating Account...</span>
                 </>
               ) : (
                 <>
@@ -326,8 +367,7 @@ export const RegisterPage = () => {
             </button>
           </form>
 
-          {/* Footer Link */}
-          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-600">
               Already have an account?{' '}
               <Link to="/login" className="font-bold text-emerald-600 hover:text-emerald-700">

@@ -1,245 +1,284 @@
-import React, { useState } from 'react';
-import { 
-  MapPin, 
-  Navigation, 
-  Layers, 
-  Sparkles, 
-  Utensils, 
-  Building2, 
-  Clock, 
-  CheckCircle2, 
-  Info,
-  Compass
+import React, { useState, useEffect, useRef } from 'react';
+import L from 'leaflet';
+import {
+  MapPin,
+  Sparkles,
+  Utensils,
+  Compass,
+  Search,
+  Loader2,
+  Navigation
 } from 'lucide-react';
+import {
+  DEFAULT_NGO_BASE,
+  calculateDistanceKm,
+  geocodeAddress
+} from '../../services/mapService';
 
 /**
- * Interactive Jaipur Proximity Map & Radius Visualizer (Requirement FR-004)
- * Allows NGOs to visually discover food listings across Jaipur neighborhoods within a chosen radius.
+ * Interactive Jaipur Proximity Map (10% External API Integration)
+ * Powered by Free OpenStreetMap Tiles, Leaflet & Nominatim Free Geocoding API.
  */
-export const JaipurProximityMap = ({ listings, onSelectListing, userLocation = "Jagatpura, Jaipur" }) => {
+export const JaipurProximityMap = ({
+  listings = [],
+  onSelectListing,
+  userLocation = 'Jagatpura, Jaipur'
+}) => {
   const [selectedRadius, setSelectedRadius] = useState(5); // 1, 3, 5, 10 km
   const [activePin, setActivePin] = useState(null);
+  const [centerCoords, setCenterCoords] = useState(DEFAULT_NGO_BASE);
+  const [areaSearch, setAreaSearch] = useState('');
+  const [searchingArea, setSearchingArea] = useState(false);
+  const [geoStatus, setGeoStatus] = useState('OpenStreetMap Live Layer');
 
-  // Jaipur Hubs with normalized SVG coordinates
+  const mapContainerRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const layerGroupRef = useRef(null);
+
+  // Real Jaipur coordinates for surplus food hubs
   const jaipurHubs = [
     {
-      id: 'FOOD-502',
-      title: 'Whole Wheat Chapatis & Mix Veg',
-      donor: 'SKIT Campus Mess',
-      location: 'Ramnagaria, Jagatpura',
-      distance: 0.6,
-      distanceText: '0.6 km',
-      quantity: '50 Portions',
-      x: 68, // SVG percentage coordinate
-      y: 62,
-      category: 'Cooked Meal',
-      expiry: '3.5 Hours (AI: 98%)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'FOOD-501',
-      title: 'Steamed Rice & Paneer Curry',
-      donor: 'Green Leaf Bistro',
-      location: 'Sector 3, Malviya Nagar',
-      distance: 1.8,
-      distanceText: '1.8 km',
-      quantity: '30 Portions',
-      x: 54,
-      y: 52,
-      category: 'Cooked Meal',
-      expiry: '5 Hours (AI: 94%)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'FOOD-503',
-      title: 'Assorted Bakery Bread & Rolls',
-      donor: 'Jaipur Bakers Hub',
-      location: 'Sector 3, Malviya Nagar',
-      distance: 3.4,
-      distanceText: '3.4 km',
-      quantity: '20 Packs',
-      x: 48,
-      y: 44,
-      category: 'Bakery & Bread',
-      expiry: '12 Hours (Packaged)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'FOOD-504',
-      title: 'Vegetable Khichdi & Buttermilk',
-      donor: 'Central Relief Kitchen',
-      location: 'Mansarovar',
-      distance: 4.8,
-      distanceText: '4.8 km',
+      id: 'DON-102',
+      title: 'Dal Makhani & Whole Wheat Roti',
+      donor: 'Royal Greens Mess',
+      location: 'Ramnagaria, Jagatpura, Jaipur',
+      lat: 26.8235,
+      lng: 75.8685,
       quantity: '40 Portions',
-      x: 32,
-      y: 68,
       category: 'Cooked Meal',
-      expiry: '4 Hours (AI: 91%)',
+      expiry: '3.8 Hours (AI Score 98%)',
       status: 'AVAILABLE'
     },
     {
-      id: 'FOOD-505',
-      title: 'Dal Baati Churma Feast Surplus',
-      donor: 'Heritage Haveli Banquets',
-      location: 'Vaishali Nagar',
-      distance: 7.2,
-      distanceText: '7.2 km',
-      quantity: '60 Portions',
-      x: 24,
-      y: 35,
+      id: 'DON-101',
+      title: 'Fresh Veg Biryani & Cucumber Raita',
+      donor: 'Green Leaf Bistro',
+      location: 'Plot 12, Malviya Nagar, Jaipur',
+      lat: 26.8549,
+      lng: 75.8243,
+      quantity: '25 Portions',
       category: 'Cooked Meal',
-      expiry: '2.5 Hours (Urgent)',
+      expiry: '5.5 Hours (AI Score 96%)',
+      status: 'AVAILABLE'
+    },
+    {
+      id: 'DON-103',
+      title: 'Fresh Artisan Multi-Grain Loaves & Dinner Rolls',
+      donor: 'Jaipur Bakers Hub',
+      location: 'Sector 3, Malviya Nagar, Jaipur',
+      lat: 26.8582,
+      lng: 75.8185,
+      quantity: '18 Packs',
+      category: 'Bakery & Bread',
+      expiry: '14 Hours (Packaged)',
+      status: 'AVAILABLE'
+    },
+    {
+      id: 'DON-105',
+      title: 'Vegetable Khichdi & Cooling Buttermilk',
+      donor: 'Central Kitchen Trust',
+      location: 'Sector 5, Mansarovar, Jaipur',
+      lat: 26.8595,
+      lng: 75.7695,
+      quantity: '40 Portions',
+      category: 'Cooked Meal',
+      expiry: '3.0 Hours (Urgent)',
+      status: 'AVAILABLE'
+    },
+    {
+      id: 'DON-104',
+      title: 'Steamed Basmati Rice & Paneer Butter Masala',
+      donor: 'Spice Garden Banquets',
+      location: 'Queens Road, Vaishali Nagar, Jaipur',
+      lat: 26.9114,
+      lng: 75.7445,
+      quantity: '30 Portions',
+      category: 'Cooked Meal',
+      expiry: '4.5 Hours (AI Score 93%)',
       status: 'AVAILABLE'
     }
-  ];
-
-  // NGO location (Asha Food Relief / Receiver location in Jagatpura)
-  const receiverPin = {
-    name: 'My NGO Hub (Asha Relief / SKIT Area)',
-    x: 62,
-    y: 58
-  };
+  ].map((hub) => {
+    const dist = calculateDistanceKm(centerCoords.lat, centerCoords.lng, hub.lat, hub.lng);
+    return {
+      ...hub,
+      distance: dist,
+      distanceText: `${dist} km`
+    };
+  });
 
   const filteredHubs = jaipurHubs.filter((h) => h.distance <= selectedRadius);
 
+  // Initialize Leaflet Map once
+  useEffect(() => {
+    if (!mapContainerRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: [centerCoords.lat, centerCoords.lng],
+      zoom: 12,
+      zoomControl: true
+    });
+
+    // Free OpenStreetMap Tile Layer (No API Key Required)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    layerGroupRef.current = L.layerGroup().addTo(map);
+    mapInstanceRef.current = map;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+      layerGroupRef.current = null;
+    };
+  }, []);
+
+  // Re-draw markers and radius circle whenever center or radius changes
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const group = layerGroupRef.current;
+    if (!map || !group) return;
+
+    group.clearLayers();
+    map.setView([centerCoords.lat, centerCoords.lng], selectedRadius <= 3 ? 13 : 12);
+
+    // Radius circle overlay
+    L.circle([centerCoords.lat, centerCoords.lng], {
+      radius: selectedRadius * 1000,
+      color: '#d97706',
+      weight: 2,
+      dashArray: '6 4',
+      fillColor: '#f59e0b',
+      fillOpacity: 0.12
+    }).addTo(group);
+
+    // NGO Base Icon
+    const ngoIcon = L.divIcon({
+      className: 'carekart-ngo-marker',
+      html: `<div style="background:#d97706;color:white;border:2px solid white;border-radius:9999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">NGO</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+
+    L.marker([centerCoords.lat, centerCoords.lng], { icon: ngoIcon })
+      .bindPopup(`<strong>${centerCoords.name || userLocation}</strong><br/>Active Pickup Hub`)
+      .addTo(group);
+
+    // Food Donor Pins
+    jaipurHubs.forEach((hub) => {
+      const within = hub.distance <= selectedRadius;
+      const pinIcon = L.divIcon({
+        className: 'carekart-donor-marker',
+        html: `<div style="background:${within ? '#059669' : '#64748b'};color:white;border:2px solid white;border-radius:9999px;padding:4px 8px;font-weight:700;font-size:10px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,0.25);opacity:${within ? 1 : 0.55};">${hub.donor} (${hub.distanceText})</div>`,
+        iconSize: [120, 26],
+        iconAnchor: [60, 13]
+      });
+
+      const marker = L.marker([hub.lat, hub.lng], { icon: pinIcon }).addTo(group);
+      marker.on('click', () => {
+        setActivePin(hub);
+      });
+    });
+  }, [centerCoords, selectedRadius]);
+
+  const handleSearchArea = async (e) => {
+    e.preventDefault();
+    if (!areaSearch.trim()) return;
+    setSearchingArea(true);
+    const result = await geocodeAddress(areaSearch);
+    setCenterCoords({
+      lat: result.lat,
+      lng: result.lng,
+      name: result.label
+    });
+    setGeoStatus(`Centered via ${result.source || 'OpenStreetMap'}`);
+    setSearchingArea(false);
+  };
+
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden space-y-4 p-6">
-      
+
       {/* Map Control Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
               <Compass className="w-3 h-3 text-amber-600" />
-              <span>Requirement FR-004 Interactive Geospatial Engine</span>
+              <span>Free OpenStreetMap & Leaflet API</span>
             </span>
             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-              MongoDB 2dsphere $nearSphere
+              {geoStatus}
             </span>
           </div>
           <h3 className="text-lg font-black text-slate-900">
-            Jaipur Food Redistribution Proximity Visualizer
+            Jaipur Food Redistribution Proximity Map
           </h3>
           <p className="text-xs text-slate-500">
-            Current Location: <strong className="text-slate-800">{userLocation}</strong> • Showing listings within <strong>{selectedRadius} km</strong>
+            Active Hub: <strong className="text-slate-800">{centerCoords.name || userLocation}</strong> • Showing <strong>{filteredHubs.length} listings</strong> within <strong>{selectedRadius} km</strong>
           </p>
         </div>
 
-        {/* Radius Filter Pills */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 self-start sm:self-auto">
-          <span className="text-[11px] font-bold text-slate-400 uppercase px-2">Radius:</span>
-          {[1, 3, 5, 10].map((r) => (
+        {/* Search Neighborhood + Radius Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <form onSubmit={handleSearchArea} className="relative flex items-center">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={areaSearch}
+              onChange={(e) => setAreaSearch(e.target.value)}
+              placeholder="Locate Jaipur area (e.g. Mansarovar)..."
+              className="pl-8 pr-16 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-amber-500 outline-hidden w-full sm:w-56"
+            />
             <button
-              key={r}
-              onClick={() => setSelectedRadius(r)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                selectedRadius === r
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              type="submit"
+              disabled={searchingArea}
+              className="absolute right-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-amber-600 text-white text-[10px] font-bold cursor-pointer transition-colors"
             >
-              {r} km
+              {searchingArea ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Locate'}
             </button>
-          ))}
+          </form>
+
+          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 self-start sm:self-auto">
+            <span className="text-[11px] font-bold text-slate-400 uppercase px-2">Radius:</span>
+            {[1, 3, 5, 10].map((r) => (
+              <button
+                key={r}
+                onClick={() => setSelectedRadius(r)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  selectedRadius === r
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {r} km
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Interactive Map Canvas Container */}
-      <div className="relative w-full h-[400px] sm:h-[480px] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
-        
-        {/* Stylized Grid Overlay */}
-        <div 
-          className="absolute inset-0 opacity-15 pointer-events-none"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)`,
-            backgroundSize: '24px 24px'
-          }}
-        />
-
-        {/* SVG Jaipur Road Network & Zones */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none">
-          {/* Main Artery Roads */}
-          <path d="M 10% 20% Q 50% 50% 90% 80%" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" fill="none" opacity="0.4" />
-          <path d="M 20% 90% Q 50% 45% 80% 10%" stroke="#475569" strokeWidth="2" strokeDasharray="4 4" fill="none" opacity="0.4" />
-          <line x1="20%" y1="50%" x2="80%" y2="50%" stroke="#334155" strokeWidth="1.5" opacity="0.5" />
-          <line x1="50%" y1="20%" x2="50%" y2="80%" stroke="#334155" strokeWidth="1.5" opacity="0.5" />
-
-          {/* Dynamic Radius Circle around Receiver NGO */}
-          <circle
-            cx={`${receiverPin.x}%`}
-            cy={`${receiverPin.y}%`}
-            r={`${selectedRadius * 4.5}%`}
-            fill="rgba(245, 158, 11, 0.08)"
-            stroke="rgba(245, 158, 11, 0.5)"
-            strokeWidth="1.5"
-            strokeDasharray="6 3"
-            className="animate-pulse"
-          />
-        </svg>
-
-        {/* Receiver NGO Base Marker */}
-        <div 
-          className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20"
-          style={{ left: `${receiverPin.x}%`, top: `${receiverPin.y}%` }}
-        >
-          <div className="w-8 h-8 rounded-full bg-amber-500 border-2 border-white shadow-lg flex items-center justify-center text-white ring-4 ring-amber-500/30">
-            <Building2 className="w-4 h-4" />
-          </div>
-          <span className="mt-1 px-2 py-0.5 rounded-md bg-amber-950/80 backdrop-blur-md text-amber-200 text-[10px] font-bold whitespace-nowrap border border-amber-500/30">
-            NGO Base (You)
-          </span>
-        </div>
-
-        {/* Food Donor Pins on Map */}
-        {jaipurHubs.map((hub) => {
-          const isWithinRadius = hub.distance <= selectedRadius;
-          const isSelected = activePin?.id === hub.id;
-
-          return (
-            <div
-              key={hub.id}
-              onClick={() => setActivePin(hub)}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer transition-all duration-300 z-10 ${
-                isWithinRadius ? 'opacity-100 scale-100' : 'opacity-30 scale-75'
-              }`}
-              style={{ left: `${hub.x}%`, top: `${hub.y}%` }}
-            >
-              <div className={`p-2 rounded-full border-2 transition-all shadow-lg flex items-center justify-center ${
-                isSelected
-                  ? 'bg-emerald-500 border-white ring-8 ring-emerald-500/40 scale-125'
-                  : isWithinRadius
-                  ? 'bg-emerald-600 border-emerald-200 text-white hover:scale-110'
-                  : 'bg-slate-700 border-slate-600 text-slate-400'
-              }`}>
-                <Utensils className="w-3.5 h-3.5 text-white" />
-              </div>
-
-              <span className={`mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap shadow-md ${
-                isWithinRadius
-                  ? 'bg-slate-900/90 text-white border border-slate-700'
-                  : 'bg-slate-800 text-slate-400'
-              }`}>
-                {hub.donor} • {hub.distanceText}
-              </span>
-            </div>
-          );
-        })}
+      {/* Live Leaflet OpenStreetMap Canvas */}
+      <div className="relative w-full h-[420px] sm:h-[480px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner">
+        <div ref={mapContainerRef} className="w-full h-full z-10" />
 
         {/* Selected Hub Floating Preview Overlay */}
         {activePin && (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-30 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-[400] animate-in fade-in slide-in-from-bottom-2 duration-200">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   {activePin.distanceText} away
                 </span>
                 <h4 className="font-black text-sm text-slate-900 mt-1">{activePin.title}</h4>
-                <p className="text-xs text-slate-600 font-medium">{activePin.donor} • {activePin.quantity}</p>
+                <p className="text-xs text-slate-600 font-medium">
+                  {activePin.donor} • {activePin.quantity}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">{activePin.location}</p>
               </div>
-              <button 
+              <button
                 onClick={() => setActivePin(null)}
-                className="text-slate-400 hover:text-slate-600 text-xs font-bold"
+                className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
@@ -253,7 +292,14 @@ export const JaipurProximityMap = ({ listings, onSelectListing, userLocation = "
 
               <button
                 onClick={() => {
-                  if (onSelectListing) onSelectListing(activePin);
+                  const matchedListing =
+                    listings.find((l) => l.id === activePin.id) || {
+                      ...activePin,
+                      donorName: activePin.donor,
+                      address: activePin.location,
+                      expiryStatus: activePin.expiry
+                    };
+                  if (onSelectListing) onSelectListing(matchedListing);
                   setActivePin(null);
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs cursor-pointer transition-all"
@@ -265,19 +311,36 @@ export const JaipurProximityMap = ({ listings, onSelectListing, userLocation = "
         )}
 
         {/* Map Legend Overlay */}
-        <div className="absolute top-4 left-4 bg-slate-900/80 backdrop-blur-md text-white p-3 rounded-xl border border-slate-700 text-[11px] space-y-1.5 hidden sm:block">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-            <span>NGO Distribution Hub (Current Base)</span>
+        <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md text-slate-800 p-3 rounded-xl border border-slate-200 text-[11px] space-y-1.5 hidden sm:block z-[400] shadow-md">
+          <div className="flex items-center gap-2 font-semibold">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
+            <span>NGO Base Hub</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <span>Active Food Donor Listings</span>
-          </div>
-          <div className="text-[10px] text-slate-400 pt-0.5">
-            Matching {filteredHubs.length} surplus items within {selectedRadius} km
+          <div className="flex items-center gap-2 font-semibold">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+            <span>Food Donor within {selectedRadius} km</span>
           </div>
         </div>
+      </div>
+
+      {/* Quick Nearby Hub List below map */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        {filteredHubs.slice(0, 3).map((hub) => (
+          <button
+            key={hub.id}
+            type="button"
+            onClick={() => setActivePin(hub)}
+            className="text-left p-3 rounded-2xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-amber-300 transition-all cursor-pointer flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 truncate">{hub.donor}</p>
+              <p className="text-[11px] text-slate-500 truncate">{hub.title}</p>
+            </div>
+            <span className="shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
+              {hub.distanceText}
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );

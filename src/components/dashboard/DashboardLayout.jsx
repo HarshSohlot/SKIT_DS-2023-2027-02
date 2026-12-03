@@ -1,54 +1,41 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useFoodData } from '../../context/FoodDataContext';
-import { 
-  LayoutDashboard, 
-  UtensilsCrossed, 
-  BellRing, 
-  TrendingUp, 
-  ShieldCheck, 
-  User, 
-  LogOut, 
-  Menu, 
-  X, 
-  ChevronRight, 
-  Sparkles,
+import {
+  LayoutDashboard,
+  BellRing,
+  User,
+  LogOut,
+  Menu,
+  X,
   HeartHandshake,
-  Layers,
-  Leaf,
-  MapPin,
-  ClipboardList,
-  Compass,
-  Sliders,
-  FileSpreadsheet,
   RotateCcw
 } from 'lucide-react';
 
 /**
- * Reusable Dashboard Layout Shell (Sprint 3: 100% Complete & Synchronized)
+ * Reusable Dashboard Layout Shell
  * Provides sidebar navigation, responsive drawer, top bar, and role-based theming for DONOR, RECEIVER, and ADMIN.
  */
-export const DashboardLayout = ({ 
-  children, 
-  activeTab, 
-  onTabChange, 
+export const DashboardLayout = ({
+  children,
+  activeTab,
+  onTabChange,
   unreadClaimsCount = 0,
   customNavItems,
-  portalTitle = "Kartavya's Web Dashboard Portal",
-  portalSubtitle = "Sprint 3: Full Dashboard Architecture & Cross-Portal Synchronization",
-  sprintBadgeText = "Sprint 3: 100% Complete"
+  portalTitle = 'CareKart Dashboard Portal',
+  portalSubtitle = 'Surplus Food Redistribution & Logistics Hub',
+  statusBadgeText = 'Active Network'
 }) => {
   const { user, logout } = useAuth();
   const { resetToDemoData } = useFoodData();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [resetNotice, setResetNotice] = useState(false);
-  const location = useLocation();
 
   const isReceiver = user?.role === 'RECEIVER';
   const isAdmin = user?.role === 'ADMIN';
 
-  // Default Donor nav items if customNavItems not provided
+  // Default Donor nav items
   const defaultNavItems = [
     {
       id: 'overview',
@@ -61,18 +48,6 @@ export const DashboardLayout = ({
       label: 'Live Claim Requests',
       icon: BellRing,
       badge: unreadClaimsCount > 0 ? unreadClaimsCount : null
-    },
-    {
-      id: 'impact',
-      label: 'Impact & SDG 2 Analytics',
-      icon: Leaf,
-      badge: 'UN SDG 2'
-    },
-    {
-      id: 'security',
-      label: 'JWT & Security Audit',
-      icon: ShieldCheck,
-      badge: 'NFR-002'
     }
   ];
 
@@ -84,7 +59,6 @@ export const DashboardLayout = ({
     setTimeout(() => setResetNotice(false), 2500);
   };
 
-  // Role Theme Helpers
   const getBrandGradient = () => {
     if (isAdmin) return 'bg-gradient-to-tr from-purple-700 to-indigo-600';
     if (isReceiver) return 'bg-gradient-to-tr from-amber-600 to-orange-500';
@@ -109,13 +83,13 @@ export const DashboardLayout = ({
     return 'bg-emerald-600 text-white shadow-xs shadow-emerald-700/20';
   };
 
-  const getSprintBadgeStyle = () => {
+  const getBadgeStyle = () => {
     if (isAdmin) return 'bg-purple-50 text-purple-800 border-purple-200';
     if (isReceiver) return 'bg-amber-50 text-amber-800 border-amber-200';
     return 'bg-emerald-50 text-emerald-800 border-emerald-200';
   };
 
-  const getSprintDotStyle = () => {
+  const getDotStyle = () => {
     if (isAdmin) return 'bg-purple-500';
     if (isReceiver) return 'bg-amber-500';
     return 'bg-emerald-500';
@@ -123,7 +97,7 @@ export const DashboardLayout = ({
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      
+
       {/* Mobile Drawer Backdrop */}
       {sidebarOpen && (
         <div
@@ -139,7 +113,7 @@ export const DashboardLayout = ({
         }`}
       >
         <div className="p-5 space-y-6">
-          {/* Brand & Sprint Indicator */}
+          {/* Brand Header */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <Link to="/" className="flex items-center gap-2">
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-xs ${getBrandGradient()}`}>
@@ -150,7 +124,7 @@ export const DashboardLayout = ({
                   Care<span className={getBrandTextColor()}>Kart</span>
                 </span>
                 <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">
-                  Web Portal v1.4
+                  Jaipur Food Network
                 </span>
               </div>
             </Link>
@@ -223,29 +197,15 @@ export const DashboardLayout = ({
           </nav>
         </div>
 
-        {/* Sidebar Footer: Project Academic Meta & Reset Tool */}
-        <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/50">
-          <div className="px-2 py-2 rounded-xl bg-white border border-slate-200/60 text-[11px] space-y-1">
-            <div className="flex items-center justify-between text-slate-400 font-semibold">
-              <span>Project ID:</span>
-              <span className="text-slate-700 font-mono font-bold">DS-02</span>
-            </div>
-            <div className="flex items-center justify-between text-slate-400 font-semibold">
-              <span>Sprint Task:</span>
-              <span className="text-emerald-700 font-bold">
-                Sprint 3 (100% Done)
-              </span>
-            </div>
-          </div>
-
-          {/* Quick Viva Demo Reset Button */}
+        {/* Sidebar Footer: Clean Actions */}
+        <div className="p-4 border-t border-slate-100 space-y-2.5 bg-slate-50/50">
           <button
             onClick={handleReset}
-            title="Reset sample listings and claims to default state for viva demo"
+            title="Restore sample listings and claims"
             className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-semibold text-[11px] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-            <span>{resetNotice ? 'Data Reset Complete!' : 'Reset Demo Sample Data'}</span>
+            <span>{resetNotice ? 'Listings Restored!' : 'Reset Sample Listings'}</span>
           </button>
 
           <button
@@ -260,7 +220,7 @@ export const DashboardLayout = ({
 
       {/* Main Content Viewport */}
       <div className="flex-1 flex flex-col min-w-0">
-        
+
         {/* Top Header Bar */}
         <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -281,13 +241,11 @@ export const DashboardLayout = ({
           </div>
 
           <div className="flex items-center gap-3">
-            {/* 100% Sprint Badge */}
-            <span className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${getSprintBadgeStyle()}`}>
-              <span className={`w-2 h-2 rounded-full animate-pulse ${getSprintDotStyle()}`} />
-              <span>{sprintBadgeText}</span>
+            <span className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${getBadgeStyle()}`}>
+              <span className={`w-2 h-2 rounded-full animate-pulse ${getDotStyle()}`} />
+              <span>{statusBadgeText}</span>
             </span>
 
-            {/* Quick Profile Link */}
             <Link
               to="/profile"
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
