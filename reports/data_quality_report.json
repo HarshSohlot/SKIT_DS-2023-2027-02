@@ -1,0 +1,140 @@
+{
+    "project": "CareKart AI/ML",
+    "report_generated_at": "2026-12-03T02:43:08.913805+00:00",
+    "dataset_type": "Synthetic food shelf-life dataset",
+    "schema_validation": {
+        "valid": true,
+        "total_columns": 13,
+        "required_columns": 13,
+        "extra_columns": []
+    },
+    "record_statistics": {
+        "original_records": 6000,
+        "cleaned_records": 6000,
+        "removed_records": 0,
+        "retention_percentage": 100.0
+    },
+    "missing_values": {
+        "donation_id": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "food_name": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "category": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "storage_condition": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "packaging_type": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "temperature_c": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "humidity_percent": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "hours_since_cooking": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "moisture_level": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "spoilage_sensitivity": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "remaining_shelf_life_hours": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "safety_score": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        },
+        "safe_for_donation": {
+            "missing_count": 0,
+            "missing_percentage": 0.0
+        }
+    },
+    "duplicates": {
+        "duplicate_ids": 0,
+        "duplicate_rows": 0
+    },
+    "invalid_numeric_values": {
+        "temperature_c": 0,
+        "humidity_percent": 0,
+        "hours_since_cooking": 0,
+        "moisture_level": 0,
+        "spoilage_sensitivity": 0,
+        "remaining_shelf_life_hours": 0,
+        "safety_score": 0,
+        "safe_for_donation": 0
+    },
+    "invalid_categorical_values": {
+        "category": 0,
+        "storage_condition": 0,
+        "packaging_type": 0
+    },
+    "iqr_outliers": {
+        "temperature_c": {
+            "outlier_count": 0,
+            "lower_bound": -36.2,
+            "upper_bound": 79.8
+        },
+        "humidity_percent": {
+            "outlier_count": 0,
+            "lower_bound": 4.95,
+            "upper_bound": 105.35
+        },
+        "hours_since_cooking": {
+            "outlier_count": 0,
+            "lower_bound": -5.4,
+            "upper_bound": 17.8
+        },
+        "moisture_level": {
+            "outlier_count": 0,
+            "lower_bound": -2.0,
+            "upper_bound": 6.0
+        },
+        "spoilage_sensitivity": {
+            "outlier_count": 0,
+            "lower_bound": -0.1,
+            "upper_bound": 2.3
+        },
+        "remaining_shelf_life_hours": {
+            "outlier_count": 0,
+            "lower_bound": -17.715,
+            "upper_bound": 29.525
+        },
+        "safety_score": {
+            "outlier_count": 0,
+            "lower_bound": -106.2,
+            "upper_bound": 177.0
+        },
+        "safe_for_donation": {
+            "outlier_count": 0,
+            "lower_bound": -1.5,
+            "upper_bound": 2.5
+        }
+    },
+    "cleaning_notes": [
+        "Invalid numeric values were converted to missing values.",
+        "Invalid categorical values were marked as missing.",
+        "Rows missing required fields were removed.",
+        "Duplicate donation IDs were removed.",
+        "IQR outliers were flagged, not automatically deleted.",
+        "Synthetic shelf-life assumptions are not validated safety limits."
+    ]
+}

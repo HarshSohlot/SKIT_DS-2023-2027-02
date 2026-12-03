@@ -1,0 +1,72 @@
+{
+    "project": "CareKart AI/ML",
+    "generated_at": "2026-12-03T02:45:10.952835+00:00",
+    "input_records": 6000,
+    "original_feature_count": 13,
+    "generated_feature_count": 20,
+    "output_column_count": 33,
+    "generated_features": [
+        "temperature_deviation",
+        "temperature_absolute_deviation",
+        "temperature_band",
+        "humidity_ratio",
+        "humidity_deviation",
+        "humidity_band",
+        "storage_code",
+        "is_refrigerated",
+        "is_insulated_hot",
+        "is_ambient",
+        "packaging_protection_score",
+        "is_open_packaging",
+        "is_airtight_packaging",
+        "category_sensitivity",
+        "moisture_sensitivity_interaction",
+        "preparation_time_band",
+        "temperature_time_interaction",
+        "humidity_time_interaction",
+        "environmental_exposure_index",
+        "storage_packaging_interaction"
+    ],
+    "feature_groups": {
+        "temperature": [
+            "temperature_deviation",
+            "temperature_absolute_deviation",
+            "temperature_band"
+        ],
+        "humidity": [
+            "humidity_ratio",
+            "humidity_deviation",
+            "humidity_band"
+        ],
+        "storage": [
+            "storage_code",
+            "is_refrigerated",
+            "is_insulated_hot",
+            "is_ambient"
+        ],
+        "packaging": [
+            "packaging_protection_score",
+            "is_open_packaging",
+            "is_airtight_packaging"
+        ],
+        "food_category": [
+            "category_sensitivity",
+            "moisture_sensitivity_interaction"
+        ],
+        "preparation_time": [
+            "preparation_time_band",
+            "temperature_time_interaction",
+            "humidity_time_interaction"
+        ],
+        "environmental": [
+            "environmental_exposure_index",
+            "storage_packaging_interaction"
+        ]
+    },
+    "notes": [
+        "New features are experimental transformations.",
+        "Categorical bands are descriptive features.",
+        "Generated features are not validated food-safety limits.",
+        "Model performance must be evaluated before using new features for training."
+    ]
+}

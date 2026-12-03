@@ -1,0 +1,126 @@
+{
+    "project": "CareKart",
+    "module": "Food Donation Risk Analysis",
+    "generated_at": "2026-12-03T08:27:07",
+    "analysis_type": "Heuristic risk assessment",
+    "warning": "Risk scores are advisory indicators based on project-defined assumptions. They do not establish that food is safe or unsafe.",
+    "dataset": {
+        "total_donations": 6000,
+        "average_risk_score": 43.52,
+        "maximum_risk_score": 86.25,
+        "minimum_risk_score": 9.0
+    },
+    "risk_weights": {
+        "temperature": 25,
+        "remaining_shelf_life": 25,
+        "humidity": 15,
+        "preparation_time": 15,
+        "packaging": 10,
+        "food_sensitivity": 10
+    },
+    "risk_thresholds": {
+        "MODERATE": 30,
+        "HIGH": 55,
+        "CRITICAL": 75
+    },
+    "risk_distribution": {
+        "LOW": {
+            "count": 1786,
+            "percentage": 29.77
+        },
+        "MODERATE": {
+            "count": 2289,
+            "percentage": 38.15
+        },
+        "HIGH": {
+            "count": 1736,
+            "percentage": 28.93
+        },
+        "CRITICAL": {
+            "count": 189,
+            "percentage": 3.15
+        }
+    },
+    "category_analysis": [
+        {
+            "category": "Dairy & Desserts",
+            "donation_count": 480,
+            "average_risk_score": 49.68,
+            "maximum_risk_score": 83.68,
+            "average_remaining_hours": 3.58
+        },
+        {
+            "category": "Cooked Curry / Gravy",
+            "donation_count": 1241,
+            "average_risk_score": 46.48,
+            "maximum_risk_score": 86.25,
+            "average_remaining_hours": 4.74
+        },
+        {
+            "category": "Dal & Lentils",
+            "donation_count": 966,
+            "average_risk_score": 46.26,
+            "maximum_risk_score": 85.75,
+            "average_remaining_hours": 5.36
+        },
+        {
+            "category": "Cooked Rice / Biryani",
+            "donation_count": 1088,
+            "average_risk_score": 45.57,
+            "maximum_risk_score": 85.25,
+            "average_remaining_hours": 5.63
+        },
+        {
+            "category": "Raw Vegetables & Salad",
+            "donation_count": 351,
+            "average_risk_score": 45.48,
+            "maximum_risk_score": 84.75,
+            "average_remaining_hours": 6.43
+        },
+        {
+            "category": "Indian Breads (Roti/Naan)",
+            "donation_count": 835,
+            "average_risk_score": 38.99,
+            "maximum_risk_score": 83.25,
+            "average_remaining_hours": 10.07
+        },
+        {
+            "category": "Fried Items (Samosa/Puri)",
+            "donation_count": 577,
+            "average_risk_score": 36.84,
+            "maximum_risk_score": 82.75,
+            "average_remaining_hours": 11.48
+        },
+        {
+            "category": "Bakery / Packaged Breads",
+            "donation_count": 462,
+            "average_risk_score": 33.63,
+            "maximum_risk_score": 78.75,
+            "average_remaining_hours": 15.4
+        }
+    ],
+    "storage_analysis": [
+        {
+            "storage_condition": "Ambient Room Temp",
+            "donation_count": 3532,
+            "average_risk_score": 52.48,
+            "maximum_risk_score": 86.25,
+            "average_temperature": 30.66
+        },
+        {
+            "storage_condition": "Insulated Hot Pot (>55C)",
+            "donation_count": 919,
+            "average_risk_score": 33.34,
+            "maximum_risk_score": 68.5,
+            "average_temperature": 59.88
+        },
+        {
+            "storage_condition": "Refrigerated (4-7C)",
+            "donation_count": 1549,
+            "average_risk_score": 29.13,
+            "maximum_risk_score": 75.0,
+            "average_temperature": 5.24
+        }
+    ],
+    "high_risk_donations": 1925
+}
