@@ -3,8 +3,14 @@ import {
   Clock,
   MapPin,
   Truck,
-  CheckCircle2
+  CheckCircle2,
+  ExternalLink
 } from 'lucide-react';
+import {
+  DEFAULT_NGO_BASE,
+  resolveListingCoords,
+  getOpenStreetMapDirectionsUrl
+} from '../../services/mapService';
 
 /**
  * Active Claim Tracker & Handover Verification Component
@@ -133,7 +139,21 @@ export const ActiveClaimTracker = ({ claims, onUpdateStatus }) => {
                   <div>
                     <span className="font-bold text-slate-800 block">Pickup Location</span>
                     <span>{claim.pickupAddress}</span>
-                    <span className="text-emerald-700 font-bold block mt-0.5">Distance: {claim.distance}</span>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-emerald-700 font-bold">Distance: {claim.distance}</span>
+                      <a
+                        href={(() => {
+                          const target = resolveListingCoords({ id: claim.foodId, address: claim.pickupAddress });
+                          return getOpenStreetMapDirectionsUrl(DEFAULT_NGO_BASE.lat, DEFAULT_NGO_BASE.lng, target.lat, target.lng);
+                        })()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-800 font-bold underline"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Route Map</span>
+                      </a>
+                    </div>
                   </div>
                 </div>
 

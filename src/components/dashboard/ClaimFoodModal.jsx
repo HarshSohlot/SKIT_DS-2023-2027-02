@@ -15,10 +15,8 @@ import {
  * Allows registered NGOs to claim surplus food, assign pickup drivers, and schedule delivery.
  */
 export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) => {
-  if (!isOpen || !foodItem) return null;
-
   const [claimData, setClaimData] = useState({
-    portionsToClaim: foodItem.quantity.split(' ')[0] || '25',
+    portionsToClaim: foodItem?.quantity?.split(' ')[0] || '25',
     pickupTimeWindow: 'Within 45 Minutes (Express Pickup)',
     driverName: 'Ramesh Sharma (Volunteer)',
     driverPhone: '+91 98290 44556',
@@ -27,6 +25,8 @@ export const ClaimFoodModal = ({ isOpen, onClose, foodItem, onConfirmClaim }) =>
     notes: 'Transporting with insulated thermal hot-boxes for immediate hot serving.',
     safetyAgreement: true
   });
+
+  if (!isOpen || !foodItem) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();

@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { foodService } from '../services/foodService';
+import { resolveListingCoords } from '../services/mapService';
 
 /**
  * Shared Food & Redistribution Data Context
  * Connects Donor, Receiver, and Admin portals into a synchronized reactive store
- * with localStorage persistence and optional Core API health status (10% Integration).
+ * with localStorage persistence, OpenStreetMap coordinate resolution, and Core API sync (25%).
  */
 const FoodDataContext = createContext(null);
 
@@ -22,6 +23,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Plot 12, Malviya Nagar, Jaipur',
     address: 'Plot 12, Malviya Nagar, Jaipur',
+    lat: 26.8549,
+    lng: 75.8243,
     distance: '1.8 km',
     expiryStatus: 'Valid for 5.5 hours (Score 96%)',
     urgency: 'Moderate',
@@ -43,6 +46,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Heated Warmer (60°C)',
     pickupLocation: 'Royal Greens Mess, Jagatpura, Jaipur',
     address: 'Ramnagaria, Jagatpura, Jaipur',
+    lat: 26.8235,
+    lng: 75.8685,
     distance: '0.6 km',
     expiryStatus: 'Valid for 3.8 hours (Score 98%)',
     urgency: 'High',
@@ -64,6 +69,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Room Temp (22°C)',
     pickupLocation: 'Sector 3, Malviya Nagar, Jaipur',
     address: 'Sector 3, Malviya Nagar, Jaipur',
+    lat: 26.8582,
+    lng: 75.8185,
     distance: '3.4 km',
     expiryStatus: 'Valid for 14 hours (Packaged)',
     urgency: 'Low',
@@ -85,6 +92,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Queens Road, Vaishali Nagar, Jaipur',
     address: 'Queens Road, Vaishali Nagar, Jaipur',
+    lat: 26.9114,
+    lng: 75.7445,
     distance: '7.2 km',
     expiryStatus: 'Valid for 4.5 hours (Score 93%)',
     urgency: 'Moderate',
@@ -106,6 +115,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Room Temp (25°C)',
     pickupLocation: 'Sector 5, Mansarovar, Jaipur',
     address: 'Sector 5, Mansarovar, Jaipur',
+    lat: 26.8595,
+    lng: 75.7695,
     distance: '4.8 km',
     expiryStatus: 'Valid for 3.0 hours (Urgent)',
     urgency: 'High',
@@ -127,6 +138,8 @@ const INITIAL_FOOD_LISTINGS = [
     storageCondition: 'Refrigerated (4°C)',
     pickupLocation: 'Central Kitchen, Mansarovar, Jaipur',
     address: 'Central Kitchen, Mansarovar, Jaipur',
+    lat: 26.8682,
+    lng: 75.7621,
     distance: '4.8 km',
     expiryStatus: 'Delivered & Verified',
     urgency: 'Low',
@@ -182,11 +195,25 @@ export const FoodDataProvider = ({ children }) => {
     }
   });
 
-  const [backendHealth, setBackendHealth] = useState({ online: false, checked: false });
+  const [backendHealth, setBackendHealth] = useState({
+    online: false,
+    checked: false,
+    lastSync: null
+  });
 
   useEffect(() => {
-    foodService.checkBackendHealth().then((status) => {
-      setBackendHealth({ online: status.online, checked: true });
+    foodService.checkBackendHealth().then(async (status) => {
+      setBackendHealth({
+        online: status.online,
+        checked: true,
+        lastSync: status.online ? new Date().toLocaleTimeString() : null
+      });
+      if (status.online) {
+        const synced = await foodService.fetchDonations();
+        if (synced.fromApi && Array.isArray(synced.data) && synced.data.length > 0) {
+          setListings(synced.data);
+        }
+      }
     });
   }, []);
 
@@ -206,8 +233,42 @@ export const FoodDataProvider = ({ children }) => {
     }
   }, [claims]);
 
+  // Add new food listing with resolved coordinates + background Core API attempt
   const addDonation = (newDonation) => {
-    setListings((prev) => [newDonation, ...prev]);
+    const coords = resolveListingCoords(newDonation);
+    const enriched = {
+      ...newDonation,
+      lat: newDonation.lat || coords.lat,
+      lng: newDonation.lng || coords.lng
+    };
+
+    setListings((prev) => [enriched, ...prev]);
+
+    // Non-blocking attempt to sync with Spring Boot POST /donor/post/donation/request
+    foodService.createDonation(enriched).then((res) => {
+      if (res.synced) {
+        setBackendHealth((prev) => ({
+          ...prev,
+          online: true,
+          lastSync: new Date().toLocaleTimeString()
+        }));
+      }
+    });
+  };
+
+  // Manual or background sync from Spring Boot GET /public/testing
+  const syncFromBackend = async () => {
+    const res = await foodService.fetchDonations();
+    if (res.fromApi && Array.isArray(res.data) && res.data.length > 0) {
+      setListings(res.data);
+      setBackendHealth({
+        online: true,
+        checked: true,
+        lastSync: new Date().toLocaleTimeString()
+      });
+      return { synced: true, count: res.data.length };
+    }
+    return { synced: false, count: listings.length };
   };
 
   const requestClaim = (claimRecord) => {
@@ -300,6 +361,9 @@ export const FoodDataProvider = ({ children }) => {
 
   const updateListingStatus = (listingId, newStatus) => {
     setListings((prev) => prev.map((l) => (l.id === listingId ? { ...l, status: newStatus } : l)));
+    if (newStatus === 'CANCELLED') {
+      foodService.cancelDonation(listingId);
+    }
   };
 
   const resetToDemoData = () => {
@@ -322,6 +386,7 @@ export const FoodDataProvider = ({ children }) => {
         listings,
         claims,
         backendHealth,
+        syncFromBackend,
         addDonation,
         requestClaim,
         approveClaim,

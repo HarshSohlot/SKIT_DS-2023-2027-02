@@ -6,9 +6,9 @@ import { X, QrCode, CheckCircle2, Clock, MapPin } from 'lucide-react';
  * Allows donors to verify physical handover to the NGO pickup driver
  */
 export const PickupQrModal = ({ isOpen, onClose, item, onConfirmHandover }) => {
-  if (!isOpen || !item) return null;
+  const [otpCode] = React.useState(() => Math.floor(100000 + Math.random() * 900000));
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000);
+  if (!isOpen || !item) return null;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">

@@ -1,11 +1,12 @@
 import axios from 'axios';
 
 /**
- * CareKart External Map API Integration (10% Milestone)
- * Uses 100% Free OpenStreetMap Nominatim Geocoding & OSM Tile Services (Zero API Key Required).
+ * CareKart External Map API Integration
+ * Uses 100% Free OpenStreetMap Nominatim Geocoding, Reverse Geocoding & OSM Routing (Zero API Key Required).
  */
 
-const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
 
 // Verified Jaipur Geospatial Coordinates Cache (Fallback when offline or rate-limited)
 export const JAIPUR_LOCATIONS = {
@@ -18,6 +19,8 @@ export const JAIPUR_LOCATIONS = {
   'Vaishali Nagar, Jaipur': { lat: 26.9114, lng: 75.7445, label: 'Vaishali Nagar, Jaipur' },
   'Sindhi Camp, Jaipur': { lat: 26.9221, lng: 75.7988, label: 'Sindhi Camp, Jaipur' },
   'C-Scheme, Jaipur': { lat: 26.9052, lng: 75.8005, label: 'C-Scheme, Jaipur' },
+  'Tonk Road, Jaipur': { lat: 26.8645, lng: 75.8012, label: 'Tonk Road, Jaipur' },
+  'Raja Park, Jaipur': { lat: 26.8973, lng: 75.8292, label: 'Raja Park, Jaipur' },
 };
 
 export const DEFAULT_NGO_BASE = {
@@ -44,6 +47,34 @@ export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
+ * Resolve coordinates for any food listing object using explicit lat/lng or neighborhood matching
+ */
+export function resolveListingCoords(item = {}) {
+  if (typeof item.lat === 'number' && typeof item.lng === 'number') {
+    return { lat: item.lat, lng: item.lng };
+  }
+
+  const addr = (item.pickupLocation || item.address || '').toLowerCase();
+  const matchedKey = Object.keys(JAIPUR_LOCATIONS).find((key) =>
+    addr.includes(key.split(',')[0].toLowerCase())
+  );
+
+  if (matchedKey) {
+    const base = JAIPUR_LOCATIONS[matchedKey];
+    // Add slight deterministic micro-offset from item id so multiple pins in the same area don't stack identically
+    const hash = (item.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const offsetLat = ((hash % 7) - 3) * 0.0012;
+    const offsetLng = (((hash * 3) % 7) - 3) * 0.0012;
+    return {
+      lat: Number((base.lat + offsetLat).toFixed(4)),
+      lng: Number((base.lng + offsetLng).toFixed(4)),
+    };
+  }
+
+  return { lat: DEFAULT_NGO_BASE.lat + 0.015, lng: DEFAULT_NGO_BASE.lng - 0.015 };
+}
+
+/**
  * Geocode a Jaipur address via Free OpenStreetMap Nominatim API
  * Falls back cleanly to cached Jaipur neighborhood coordinates if offline.
  */
@@ -52,15 +83,14 @@ export async function geocodeAddress(query) {
     return DEFAULT_NGO_BASE;
   }
 
-  // Check local cache first for instant response
   const cachedKey = Object.keys(JAIPUR_LOCATIONS).find((key) =>
     query.toLowerCase().includes(key.split(',')[0].toLowerCase())
   );
 
   try {
-    const response = await axios.get(NOMINATIM_URL, {
+    const response = await axios.get(NOMINATIM_SEARCH_URL, {
       params: {
-        q: `${query}, Jaipur, Rajasthan, India`,
+        q: query.toLowerCase().includes('jaipur') ? query : `${query}, Jaipur, Rajasthan, India`,
         format: 'json',
         limit: 1,
       },
@@ -81,8 +111,72 @@ export async function geocodeAddress(query) {
   }
 
   if (cachedKey) {
-    return { ...JAIPUR_LOCATIONS[cachedKey], source: 'Local Jaipur Geo-Cache' };
+    return { ...JAIPUR_LOCATIONS[cachedKey], source: 'Jaipur Geo-Cache' };
   }
 
   return { ...DEFAULT_NGO_BASE, source: 'Default Hub' };
+}
+
+/**
+ * Reverse geocode coordinates (lat, lng) into a readable place label via Free Nominatim Reverse API
+ */
+export async function reverseGeocode(lat, lng) {
+  try {
+    const response = await axios.get(NOMINATIM_REVERSE_URL, {
+      params: {
+        lat,
+        lon: lng,
+        format: 'json',
+        zoom: 15,
+      },
+      timeout: 4500,
+    });
+
+    if (response.data && response.data.display_name) {
+      return {
+        label: response.data.display_name.split(',').slice(0, 3).join(', '),
+        source: 'OpenStreetMap Reverse API',
+      };
+    }
+  } catch (err) {
+    console.warn('Nominatim reverse fallback triggered:', err.message);
+  }
+
+  return {
+    label: `Jaipur (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+    source: 'GPS Coordinates',
+  };
+}
+
+/**
+ * Request live browser GPS position with graceful fallback
+ */
+export function getBrowserLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve({ ...DEFAULT_NGO_BASE, usedFallback: true });
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        resolve({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          usedFallback: false,
+        });
+      },
+      () => {
+        resolve({ ...DEFAULT_NGO_BASE, usedFallback: true });
+      },
+      { enableHighAccuracy: false, timeout: 5000 }
+    );
+  });
+}
+
+/**
+ * Build a free OpenStreetMap OSRM driving directions URL between two coordinates
+ */
+export function getOpenStreetMapDirectionsUrl(fromLat, fromLng, toLat, toLng) {
+  return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${fromLat}%2C${fromLng}%3B${toLat}%2C${toLng}`;
 }
