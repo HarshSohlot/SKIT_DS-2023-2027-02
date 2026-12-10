@@ -1,124 +1,78 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import {
-  MapPin,
   Sparkles,
-  Utensils,
   Compass,
   Search,
   Loader2,
-  Navigation
+  Crosshair,
+  ExternalLink
 } from 'lucide-react';
 import {
   DEFAULT_NGO_BASE,
   calculateDistanceKm,
-  geocodeAddress
+  geocodeAddress,
+  reverseGeocode,
+  getBrowserLocation,
+  resolveListingCoords,
+  getOpenStreetMapDirectionsUrl
 } from '../../services/mapService';
 
 /**
- * Interactive Jaipur Proximity Map (10% External API Integration)
- * Powered by Free OpenStreetMap Tiles, Leaflet & Nominatim Free Geocoding API.
+ * Interactive Jaipur Proximity Map (25% External API Integration)
+ * Powered by Free OpenStreetMap Tiles, Leaflet, Nominatim Search/Reverse API, and Browser GPS.
  */
 export const JaipurProximityMap = ({
   listings = [],
   onSelectListing,
   userLocation = 'Jagatpura, Jaipur'
 }) => {
-  const [selectedRadius, setSelectedRadius] = useState(5); // 1, 3, 5, 10 km
+  const [selectedRadius, setSelectedRadius] = useState(5);
   const [activePin, setActivePin] = useState(null);
   const [centerCoords, setCenterCoords] = useState(DEFAULT_NGO_BASE);
   const [areaSearch, setAreaSearch] = useState('');
   const [searchingArea, setSearchingArea] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
   const [geoStatus, setGeoStatus] = useState('OpenStreetMap Live Layer');
 
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
 
-  // Real Jaipur coordinates for surplus food hubs
-  const jaipurHubs = [
-    {
-      id: 'DON-102',
-      title: 'Dal Makhani & Whole Wheat Roti',
-      donor: 'Royal Greens Mess',
-      location: 'Ramnagaria, Jagatpura, Jaipur',
-      lat: 26.8235,
-      lng: 75.8685,
-      quantity: '40 Portions',
-      category: 'Cooked Meal',
-      expiry: '3.8 Hours (AI Score 98%)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'DON-101',
-      title: 'Fresh Veg Biryani & Cucumber Raita',
-      donor: 'Green Leaf Bistro',
-      location: 'Plot 12, Malviya Nagar, Jaipur',
-      lat: 26.8549,
-      lng: 75.8243,
-      quantity: '25 Portions',
-      category: 'Cooked Meal',
-      expiry: '5.5 Hours (AI Score 96%)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'DON-103',
-      title: 'Fresh Artisan Multi-Grain Loaves & Dinner Rolls',
-      donor: 'Jaipur Bakers Hub',
-      location: 'Sector 3, Malviya Nagar, Jaipur',
-      lat: 26.8582,
-      lng: 75.8185,
-      quantity: '18 Packs',
-      category: 'Bakery & Bread',
-      expiry: '14 Hours (Packaged)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'DON-105',
-      title: 'Vegetable Khichdi & Cooling Buttermilk',
-      donor: 'Central Kitchen Trust',
-      location: 'Sector 5, Mansarovar, Jaipur',
-      lat: 26.8595,
-      lng: 75.7695,
-      quantity: '40 Portions',
-      category: 'Cooked Meal',
-      expiry: '3.0 Hours (Urgent)',
-      status: 'AVAILABLE'
-    },
-    {
-      id: 'DON-104',
-      title: 'Steamed Basmati Rice & Paneer Butter Masala',
-      donor: 'Spice Garden Banquets',
-      location: 'Queens Road, Vaishali Nagar, Jaipur',
-      lat: 26.9114,
-      lng: 75.7445,
-      quantity: '30 Portions',
-      category: 'Cooked Meal',
-      expiry: '4.5 Hours (AI Score 93%)',
-      status: 'AVAILABLE'
-    }
-  ].map((hub) => {
-    const dist = calculateDistanceKm(centerCoords.lat, centerCoords.lng, hub.lat, hub.lng);
-    return {
-      ...hub,
-      distance: dist,
-      distanceText: `${dist} km`
-    };
-  });
+  // Dynamically map all active listings from FoodDataContext onto real Jaipur coordinates
+  const mapHubs = useMemo(() => {
+    const sourceList = (listings || []).filter((l) => l.status !== 'COMPLETED');
+    return sourceList.map((item) => {
+      const coords = resolveListingCoords(item);
+      const dist = calculateDistanceKm(centerCoords.lat, centerCoords.lng, coords.lat, coords.lng);
+      return {
+        ...item,
+        donor: item.donorName || 'Partner Kitchen',
+        location: item.pickupLocation || item.address || 'Jaipur',
+        lat: coords.lat,
+        lng: coords.lng,
+        distance: dist,
+        distanceText: `${dist} km`,
+        expiry: item.expiryEstimate || item.expiryStatus || 'Fresh'
+      };
+    });
+  }, [listings, centerCoords]);
 
-  const filteredHubs = jaipurHubs.filter((h) => h.distance <= selectedRadius);
+  const filteredHubs = useMemo(
+    () => mapHubs.filter((h) => h.distance <= selectedRadius),
+    [mapHubs, selectedRadius]
+  );
 
   // Initialize Leaflet Map once
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [centerCoords.lat, centerCoords.lng],
+      center: [DEFAULT_NGO_BASE.lat, DEFAULT_NGO_BASE.lng],
       zoom: 12,
       zoomControl: true
     });
 
-    // Free OpenStreetMap Tile Layer (No API Key Required)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
@@ -134,7 +88,7 @@ export const JaipurProximityMap = ({
     };
   }, []);
 
-  // Re-draw markers and radius circle whenever center or radius changes
+  // Re-draw markers and radius circle cleanly when listings, center, or radius change
   useEffect(() => {
     const map = mapInstanceRef.current;
     const group = layerGroupRef.current;
@@ -143,7 +97,6 @@ export const JaipurProximityMap = ({
     group.clearLayers();
     map.setView([centerCoords.lat, centerCoords.lng], selectedRadius <= 3 ? 13 : 12);
 
-    // Radius circle overlay
     L.circle([centerCoords.lat, centerCoords.lng], {
       radius: selectedRadius * 1000,
       color: '#d97706',
@@ -153,7 +106,6 @@ export const JaipurProximityMap = ({
       fillOpacity: 0.12
     }).addTo(group);
 
-    // NGO Base Icon
     const ngoIcon = L.divIcon({
       className: 'carekart-ngo-marker',
       html: `<div style="background:#d97706;color:white;border:2px solid white;border-radius:9999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;box-shadow:0 4px 10px rgba(0,0,0,0.3);">NGO</div>`,
@@ -165,8 +117,7 @@ export const JaipurProximityMap = ({
       .bindPopup(`<strong>${centerCoords.name || userLocation}</strong><br/>Active Pickup Hub`)
       .addTo(group);
 
-    // Food Donor Pins
-    jaipurHubs.forEach((hub) => {
+    mapHubs.forEach((hub) => {
       const within = hub.distance <= selectedRadius;
       const pinIcon = L.divIcon({
         className: 'carekart-donor-marker',
@@ -180,7 +131,7 @@ export const JaipurProximityMap = ({
         setActivePin(hub);
       });
     });
-  }, [centerCoords, selectedRadius]);
+  }, [centerCoords, selectedRadius, mapHubs, userLocation]);
 
   const handleSearchArea = async (e) => {
     e.preventDefault();
@@ -196,16 +147,29 @@ export const JaipurProximityMap = ({
     setSearchingArea(false);
   };
 
+  const handleUseMyGps = async () => {
+    setLocatingGps(true);
+    const pos = await getBrowserLocation();
+    const rev = await reverseGeocode(pos.lat, pos.lng);
+    setCenterCoords({
+      lat: pos.lat,
+      lng: pos.lng,
+      name: rev.label
+    });
+    setGeoStatus(pos.usedFallback ? 'Centered at Jaipur Hub' : `GPS • ${rev.source}`);
+    setLocatingGps(false);
+  };
+
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden space-y-4 p-6">
 
       {/* Map Control Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
               <Compass className="w-3 h-3 text-amber-600" />
-              <span>Free OpenStreetMap & Leaflet API</span>
+              <span>Free OpenStreetMap &amp; Nominatim API</span>
             </span>
             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
               {geoStatus}
@@ -219,8 +183,8 @@ export const JaipurProximityMap = ({
           </p>
         </div>
 
-        {/* Search Neighborhood + Radius Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        {/* Search Neighborhood + GPS + Radius Controls */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <form onSubmit={handleSearchArea} className="relative flex items-center">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
             <input
@@ -228,7 +192,7 @@ export const JaipurProximityMap = ({
               value={areaSearch}
               onChange={(e) => setAreaSearch(e.target.value)}
               placeholder="Locate Jaipur area (e.g. Mansarovar)..."
-              className="pl-8 pr-16 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-amber-500 outline-hidden w-full sm:w-56"
+              className="pl-8 pr-16 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-amber-500 outline-hidden w-52 sm:w-56"
             />
             <button
               type="submit"
@@ -239,7 +203,18 @@ export const JaipurProximityMap = ({
             </button>
           </form>
 
-          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleUseMyGps}
+            disabled={locatingGps}
+            className="px-3 py-2 rounded-xl border border-slate-200 hover:border-amber-400 bg-slate-50 hover:bg-amber-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Center map using browser GPS & reverse geocoding"
+          >
+            {locatingGps ? <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" /> : <Crosshair className="w-3.5 h-3.5 text-amber-600" />}
+            <span>Use GPS</span>
+          </button>
+
+          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100">
             <span className="text-[11px] font-bold text-slate-400 uppercase px-2">Radius:</span>
             {[1, 3, 5, 10].map((r) => (
               <button
@@ -264,7 +239,7 @@ export const JaipurProximityMap = ({
 
         {/* Selected Hub Floating Preview Overlay */}
         {activePin && (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-80 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-[400] animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-84 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-[400] animate-in fade-in slide-in-from-bottom-2 duration-200">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -284,28 +259,35 @@ export const JaipurProximityMap = ({
               </button>
             </div>
 
-            <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-emerald-700 font-bold flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                {activePin.expiry}
-              </span>
-
-              <button
-                onClick={() => {
-                  const matchedListing =
-                    listings.find((l) => l.id === activePin.id) || {
-                      ...activePin,
-                      donorName: activePin.donor,
-                      address: activePin.location,
-                      expiryStatus: activePin.expiry
-                    };
-                  if (onSelectListing) onSelectListing(matchedListing);
-                  setActivePin(null);
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs cursor-pointer transition-all"
+            <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+              <a
+                href={getOpenStreetMapDirectionsUrl(centerCoords.lat, centerCoords.lng, activePin.lat, activePin.lng)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-slate-600 hover:text-emerald-700 font-bold text-[11px]"
               >
-                Claim This Item
-              </button>
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Directions</span>
+              </a>
+
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-700 font-bold flex items-center gap-1 text-[11px]">
+                  <Sparkles className="w-3 h-3" />
+                  {activePin.expiry}
+                </span>
+
+                <button
+                  onClick={() => {
+                    const matchedListing =
+                      listings.find((l) => l.id === activePin.id) || activePin;
+                    if (onSelectListing) onSelectListing(matchedListing);
+                    setActivePin(null);
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs cursor-pointer transition-all"
+                >
+                  Claim
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -381,6 +381,7 @@ export const ReceiverDashboard = () => {
       )}
 
       <ClaimFoodModal
+        key={selectedFoodItem?.id || 'claim-modal'}
         isOpen={!!selectedFoodItem}
         onClose={() => setSelectedFoodItem(null)}
         foodItem={selectedFoodItem}

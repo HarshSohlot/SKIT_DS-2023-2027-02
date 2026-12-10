@@ -28,9 +28,10 @@ export const DashboardLayout = ({
   statusBadgeText = 'Active Network'
 }) => {
   const { user, logout } = useAuth();
-  const { resetToDemoData } = useFoodData();
+  const { resetToDemoData, backendHealth, syncFromBackend } = useFoodData();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [resetNotice, setResetNotice] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const isReceiver = user?.role === 'RECEIVER';
   const isAdmin = user?.role === 'ADMIN';
@@ -241,10 +242,23 @@ export const DashboardLayout = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${getBadgeStyle()}`}>
-              <span className={`w-2 h-2 rounded-full animate-pulse ${getDotStyle()}`} />
-              <span>{statusBadgeText}</span>
-            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                setSyncing(true);
+                await syncFromBackend();
+                setSyncing(false);
+              }}
+              title="Sync food listings with server API"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition-colors ${getBadgeStyle()}`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  backendHealth?.online ? 'bg-emerald-500 animate-pulse' : getDotStyle()
+                }`}
+              />
+              <span>{syncing ? 'Syncing...' : backendHealth?.online ? 'API Connected' : statusBadgeText}</span>
+            </button>
 
             <Link
               to="/profile"

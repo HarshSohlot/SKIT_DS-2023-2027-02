@@ -8,14 +8,19 @@ import {
   Search,
   ChevronDown,
   Database,
-  Clock
+  Clock,
+  Loader2,
+  Navigation
 } from 'lucide-react';
 import { FOOD_DATABASE } from '../../data/foodDatabase';
 import { useFoodData } from '../../context/FoodDataContext';
+import { geocodeAddress, JAIPUR_LOCATIONS } from '../../services/mapService';
+import { foodService } from '../../services/foodService';
 
 /**
  * Post Surplus Food Donation Modal
- * Features Database-Backed Autocomplete Dropdown for Food Names & Live Shelf-Life Assessment.
+ * Features Database-Backed Autocomplete Dropdown, Smart Freshness Assessment,
+ * and Free OpenStreetMap Address Geocoding.
  */
 export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) => {
   const { listings } = useFoodData();
@@ -32,12 +37,17 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
     donorNotes: ''
   });
 
+  // Geocoded coordinates state
+  const [coords, setCoords] = useState({ lat: 26.8549, lng: 75.8243, label: 'Malviya Nagar, Jaipur' });
+  const [verifyingAddress, setVerifyingAddress] = useState(false);
+  const [liveAiResult, setLiveAiResult] = useState(null);
+  const [checkingAi, setCheckingAi] = useState(false);
+
   // Autocomplete Dropdown state
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedDbItem, setSelectedDbItem] = useState(null);
   const dropdownRef = useRef(null);
 
-  // Merge Food Database with unique dish names from active listings database
   const databaseSuggestions = useMemo(() => {
     const dbNames = new Set(FOOD_DATABASE.map((item) => item.name.toLowerCase()));
     const fromListings = (listings || [])
@@ -65,7 +75,6 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
     );
   }, [formData.title, databaseSuggestions]);
 
-  // Close autocomplete dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -76,15 +85,7 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Dynamic AI shelf life calculation
-  const [aiPrediction, setAiPrediction] = useState({
-    hours: 5.5,
-    confidence: '96.4%',
-    riskLevel: 'LOW',
-    co2Estimate: '25'
-  });
-
-  useEffect(() => {
+  const aiPrediction = useMemo(() => {
     let base = selectedDbItem?.baseShelfLifeHours || 6.0;
     if (!selectedDbItem) {
       if (formData.foodType === 'Cooked Meal') base = 5.5;
@@ -110,12 +111,12 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
     const portions = parseFloat(formData.quantity) || 10;
     const co2 = (portions * 0.85).toFixed(1);
 
-    setAiPrediction({
+    return {
       hours: remaining,
       confidence: '97.2%',
       riskLevel: risk,
       co2Estimate: co2
-    });
+    };
   }, [formData.foodType, formData.storageCondition, formData.hoursSinceCooking, formData.quantity, selectedDbItem]);
 
   if (!isOpen) return null;
@@ -132,6 +133,35 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
     setShowDropdown(false);
   };
 
+  const handleVerifyAddress = async () => {
+    if (!formData.pickupLocation.trim()) return;
+    setVerifyingAddress(true);
+    const result = await geocodeAddress(formData.pickupLocation);
+    setCoords({
+      lat: result.lat,
+      lng: result.lng,
+      label: `${result.label} (${result.source})`
+    });
+    setVerifyingAddress(false);
+  };
+
+  const handleRunLiveAiCheck = async () => {
+    setCheckingAi(true);
+    const res = await foodService.predictShelfLife({
+      foodName: formData.title,
+      foodType: formData.foodType,
+      storageCondition: formData.storageCondition,
+      hoursSinceCooking: formData.hoursSinceCooking,
+      baseHours: aiPrediction.hours
+    });
+    setLiveAiResult(res);
+    setCheckingAi(false);
+  };
+
+  const activeHours = liveAiResult?.hours ?? aiPrediction.hours;
+  const activeConfidence = liveAiResult?.confidence ?? aiPrediction.confidence;
+  const activeRisk = liveAiResult?.riskLevel ?? aiPrediction.riskLevel;
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.title || !formData.quantity) return;
@@ -141,16 +171,19 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
       title: formData.title,
       foodType: formData.foodType,
       category: formData.foodType,
+      donorName: 'Partner Kitchen',
       quantity: `${formData.quantity} ${formData.unit}`,
       cookedAt: `${formData.hoursSinceCooking} hr(s) ago`,
-      expiryEstimate: `${aiPrediction.hours} Hours (AI Verified)`,
-      aiHours: aiPrediction.hours,
+      expiryEstimate: `${activeHours} Hours (AI Verified)`,
+      aiHours: activeHours,
       storageCondition: formData.storageCondition,
       pickupLocation: formData.pickupLocation,
       address: formData.pickupLocation,
+      lat: coords.lat,
+      lng: coords.lng,
       distance: '1.2 km',
-      expiryStatus: `Valid for ${aiPrediction.hours} hours (AI Score 97%)`,
-      urgency: aiPrediction.riskLevel === 'HIGH' ? 'High' : aiPrediction.riskLevel === 'MEDIUM' ? 'Moderate' : 'Low',
+      expiryStatus: `Valid for ${activeHours} hours (AI Score 97%)`,
+      urgency: activeRisk === 'HIGH' ? 'High' : activeRisk === 'MEDIUM' ? 'Moderate' : 'Low',
       status: 'AVAILABLE',
       claimedBy: null,
       co2Saved: `${aiPrediction.co2Estimate} kg`
@@ -173,7 +206,7 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
             <div>
               <h3 className="text-lg font-bold">List Surplus Food Donation</h3>
               <p className="text-xs text-emerald-100">
-                Smart Food Database Selection & Freshness Assessment
+                Food Database Selection, Freshness Check &amp; OpenStreetMap Coordinates
               </p>
             </div>
           </div>
@@ -200,7 +233,7 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Autocomplete Dropdown for Food Name */}
+              {/* Autocomplete Dropdown */}
               <div className="sm:col-span-2 relative" ref={dropdownRef}>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Food Item Name / Title (Autocomplete Dropdown) *
@@ -235,7 +268,6 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
                   </button>
                 </div>
 
-                {/* Floating Autocomplete Dropdown Menu */}
                 {showDropdown && (
                   <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 max-h-60 overflow-y-auto divide-y divide-slate-100">
                     <div className="px-3.5 py-2 bg-slate-50 flex items-center justify-between text-[11px] font-bold text-slate-500 sticky top-0 border-b border-slate-100">
@@ -327,16 +359,21 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
             </div>
           </div>
 
-          {/* Section 2: AI Expiry Assessment Inputs */}
+          {/* Section 2: Freshness Assessment */}
           <div className="space-y-4 pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>2. Freshness & Storage Conditions</span>
+                <span>2. Freshness &amp; Storage Conditions</span>
               </h4>
-              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                Smart Shelf-Life Estimator
-              </span>
+              <button
+                type="button"
+                onClick={handleRunLiveAiCheck}
+                disabled={checkingAi}
+                className="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 rounded-full border border-emerald-200 cursor-pointer transition-colors"
+              >
+                {checkingAi ? 'Querying AI API...' : liveAiResult ? `Verified (${liveAiResult.source})` : 'Run Live AI API Check'}
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -373,16 +410,15 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
               </div>
             </div>
 
-            {/* Live AI Prediction Output Preview Box */}
             <div className="bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-50 border border-emerald-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                   <span className="text-xs font-bold text-emerald-900">
-                    Live Freshness & Safety Assessment
+                    Live Freshness &amp; Safety Assessment
                   </span>
                   <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded-full border border-emerald-300 text-emerald-800">
-                    Confidence: {aiPrediction.confidence}
+                    Confidence: {activeConfidence}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600">
@@ -393,7 +429,7 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
               <div className="flex items-center gap-4 shrink-0 sm:border-l sm:border-emerald-200 sm:pl-4">
                 <div className="text-center">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Est. Shelf-Life</span>
-                  <span className="text-xl font-black text-emerald-700">{aiPrediction.hours} hrs</span>
+                  <span className="text-xl font-black text-emerald-700">{activeHours} hrs</span>
                 </div>
                 <div className="text-center">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">CO2 Offset</span>
@@ -403,27 +439,64 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
             </div>
           </div>
 
-          {/* Section 3: Pickup Location */}
-          <div className="space-y-4 pt-4 border-t border-slate-100">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              3. Pickup Logistics (Jaipur Region)
-            </h4>
+          {/* Section 3: Pickup Location with Free OpenStreetMap Verification */}
+          <div className="space-y-3 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                3. Pickup Logistics &amp; Map Coordinates
+              </h4>
+              <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              </span>
+            </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Pickup Address *
               </label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g., Green Leaf Bistro, Malviya Nagar, Jaipur"
-                  value={formData.pickupLocation}
-                  onChange={(e) => setFormData({ ...formData, pickupLocation: e.target.value })}
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm font-medium outline-hidden"
-                />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., Green Leaf Bistro, Malviya Nagar, Jaipur"
+                    value={formData.pickupLocation}
+                    onChange={(e) => setFormData({ ...formData, pickupLocation: e.target.value })}
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm font-medium outline-hidden"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleVerifyAddress}
+                  disabled={verifyingAddress}
+                  className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                  title="Geocode address using free OpenStreetMap Nominatim API"
+                >
+                  {verifyingAddress ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
+                  <span>Verify Pin</span>
+                </button>
               </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {['Jagatpura, Jaipur', 'Malviya Nagar, Jaipur', 'Mansarovar, Jaipur', 'Vaishali Nagar, Jaipur'].map((area) => (
+                  <button
+                    key={area}
+                    type="button"
+                    onClick={() => {
+                      const loc = JAIPUR_LOCATIONS[area];
+                      setFormData((prev) => ({ ...prev, pickupLocation: area }));
+                      if (loc) setCoords({ lat: loc.lat, lng: loc.lng, label: area });
+                    }}
+                    className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 font-medium cursor-pointer transition-colors"
+                  >
+                    {area.split(',')[0]}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Pin Location: <strong className="text-slate-700">{coords.label}</strong>
+              </p>
             </div>
           </div>
 
