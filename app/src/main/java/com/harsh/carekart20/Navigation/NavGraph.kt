@@ -18,13 +18,17 @@ import com.harsh.carekart20.Screen.screens.ProfileScreen
 import com.harsh.carekart20.Screen.screens.ReceiverDashboardScreen
 import com.harsh.carekart20.Screen.screens.RegisterScreen
 import com.harsh.carekart20.Screen.screens.WelcomeScreen
+import com.harsh.carekart20.ViewModel.DataStoreViewModel
 
 @Composable
 fun CareKartNavGraph(
+    startDestination : String,
+    initialUserRole : UserRole,
+    dataStoreViewModel: DataStoreViewModel,
     navController: NavHostController = rememberNavController()
 ) {
     // Current active logged-in user role state
-    var currentUserRole by remember { mutableStateOf(UserRole.DONOR) }
+    var currentUserRole by remember { mutableStateOf(initialUserRole) }
     val profile = when(currentUserRole){
         UserRole.DONOR -> DummyProfileData.donor
         UserRole.RECEIVER -> DummyProfileData.receiver
@@ -33,9 +37,9 @@ fun CareKartNavGraph(
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Welcome.route
+        startDestination = startDestination
     ) {
-        // 1. Welcome Screen (Slide 5 Screen 1)
+        // 1. Welcome Screen
         composable(route = Screen.Welcome.route) {
             WelcomeScreen(
                 onNavigateToLogin = {
@@ -47,7 +51,7 @@ fun CareKartNavGraph(
             )
         }
 
-        // 2. Login Screen (Slide 5 Screen 2)
+        // 2. Login Screen
         composable(route = Screen.Login.route) {
             LoginScreen(
                 onNavigateBack = {
@@ -58,12 +62,13 @@ fun CareKartNavGraph(
                 },
                 onLoginSuccess = { role ->
                     currentUserRole = role
-                    if (role == UserRole.DONOR) {
-                        navController.navigate(Screen.DonorDashboard.route) {
+                    dataStoreViewModel.login(role.name)
+                    if (role == UserRole.RECEIVER) {
+                        navController.navigate(Screen.ReceiverDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
                         }
                     } else {
-                        navController.navigate(Screen.ReceiverDashboard.route) {
+                        navController.navigate(Screen.DonorDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
                         }
                     }
@@ -85,12 +90,13 @@ fun CareKartNavGraph(
                 },
                 onRegisterSuccess = { role ->
                     currentUserRole = role
-                    if (role == UserRole.DONOR) {
-                        navController.navigate(Screen.DonorDashboard.route) {
+                    dataStoreViewModel.login(role.name)
+                    if (role == UserRole.RECEIVER) {
+                        navController.navigate(Screen.ReceiverDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
                         }
                     } else {
-                        navController.navigate(Screen.ReceiverDashboard.route) {
+                        navController.navigate(Screen.DonorDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
                         }
                     }
@@ -125,8 +131,10 @@ fun CareKartNavGraph(
                 },
                 profile = profile,
                 onLogout = {
+                    dataStoreViewModel.logout()
                     navController.navigate(Screen.Welcome.route) {
-                        popUpTo(0) { inclusive = true }
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )
