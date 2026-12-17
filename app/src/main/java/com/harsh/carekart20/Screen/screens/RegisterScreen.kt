@@ -56,7 +56,7 @@ import com.harsh.carekart20.ui.theme.TextSecondary
 fun RegisterScreen(
     onNavigateBack: () -> Unit,
     onNavigateToLogin: () -> Unit,
-    onRegisterSuccess: (UserRole) -> Unit
+    onRegisterSuccess: (UserRole,String) -> Unit
 ) {
     var selectedRole by remember { mutableStateOf(UserRole.DONOR) }
     var name by remember { mutableStateOf("") }
@@ -370,7 +370,7 @@ fun RegisterScreen(
                 }
 
                 isLoading = false
-                onRegisterSuccess(selectedRole)
+                onRegisterSuccess(selectedRole,generatedId)
 
             }
         )

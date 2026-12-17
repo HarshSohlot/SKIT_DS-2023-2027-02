@@ -56,7 +56,7 @@ import com.harsh.carekart20.ui.theme.TextSecondary
 fun LoginScreen(
     onNavigateBack: () -> Unit,
     onNavigateToRegister: () -> Unit,
-    onLoginSuccess: (UserRole) -> Unit,
+    onLoginSuccess: (UserRole,String) -> Unit,
     onNavigateToForgotPassword : ()->Unit
 ) {
     var selectedRole by remember { mutableStateOf(UserRole.DONOR) }
@@ -267,13 +267,13 @@ fun LoginScreen(
                         // backend api integration after admin registration
                     }
                 }
-                onLoginSuccess(selectedRole)
+                onLoginSuccess(selectedRole,userId)
             }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Sign Up Footer Link (matching Slide 5 Screen 2)
+        // Sign Up Footer Link
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,

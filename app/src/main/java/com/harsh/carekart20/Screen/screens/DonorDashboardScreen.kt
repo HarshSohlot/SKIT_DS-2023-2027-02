@@ -42,12 +42,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.harsh.carekart20.Model.DonationRequest
 import com.harsh.carekart20.Model.Enum.DonationRequestStatus
 import com.harsh.carekart20.Model.Enum.FoodItemType
 import com.harsh.carekart20.Model.Enum.QuantityUnit
 import com.harsh.carekart20.Model.FoodDonation
 import com.harsh.carekart20.Model.FoodItem
+import com.harsh.carekart20.Screen.Components.AddFoodDonationDialogBox
 import com.harsh.carekart20.Screen.Components.CareKartBottomBar
 import com.harsh.carekart20.Screen.Components.CareKartButton
 import com.harsh.carekart20.Screen.Components.CareKartTextField
@@ -55,6 +58,7 @@ import com.harsh.carekart20.Screen.Components.DonationDetailRow
 import com.harsh.carekart20.Screen.Components.DonorDonationCard
 import com.harsh.carekart20.Screen.Components.DonorStatCard
 import com.harsh.carekart20.Screen.Components.FoodListingCard
+import com.harsh.carekart20.ViewModel.DataStoreViewModel
 import com.harsh.carekart20.ui.theme.EmeraldContainer
 import com.harsh.carekart20.ui.theme.EmeraldPrimary
 import com.harsh.carekart20.ui.theme.SurfaceWhite
@@ -71,8 +75,11 @@ private enum class DonorAction {
 @Composable
 fun DonorDashboardScreen(
     onNavigateToProfile: () -> Unit,
-    onAddFoodClick: () -> Unit = {}
+    dataStoreViewModel: DataStoreViewModel = hiltViewModel()
 ) {
+
+    var showAddFoodDialogBox by remember { mutableStateOf(false) }
+    val userId by dataStoreViewModel.userId.collectAsStateWithLifecycle()
 
     val donations = remember {
         mutableStateListOf(
@@ -211,11 +218,19 @@ fun DonorDashboardScreen(
             CareKartBottomBar(
                 currentRoute = "donor_dashboard",
                 onNavigate = { route ->
-                    if (route == "profile") {
-                        onNavigateToProfile()
+                    when (route) {
+                        "profile" -> {
+                            showAddFoodDialogBox = false
+                            onNavigateToProfile()
+                        }
+                        "add_food" -> {
+                            showAddFoodDialogBox = true
+                        }
+                        "home" -> {
+                            showAddFoodDialogBox = false
+                        }
                     }
-                },
-                onAddFoodClick = onAddFoodClick
+                }
             )
         }
     ) { paddingValues ->
@@ -232,6 +247,19 @@ fun DonorDashboardScreen(
         ) {
 
             item {
+                if(showAddFoodDialogBox){
+                    AddFoodDonationDialogBox(
+                        onDismiss = {
+                            showAddFoodDialogBox = false
+                        },
+                        onSubmit = {
+                            foodItemDto , uri ->
+                            // todo  api call
+                            showAddFoodDialogBox = false
+                        }
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

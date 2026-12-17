@@ -66,7 +66,6 @@ fun ReceiverDashboardScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Mock data matching Slide 5 Screen 3
     val donationsList = remember {
         mutableStateListOf(
             FoodDonation(
@@ -124,11 +123,6 @@ fun ReceiverDashboardScreen(
                 currentRoute = "receiver_dashboard",
                 onNavigate = { route ->
                     if (route == "profile") onNavigateToProfile()
-                },
-                onAddFoodClick = {
-                    coroutineScope.launch {
-                        snackbarHostState.showSnackbar("Receivers/NGOs browse and claim surplus food.")
-                    }
                 }
             )
         }
@@ -140,7 +134,7 @@ fun ReceiverDashboardScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 20.dp)
         ) {
-            // Top Bar: Location & Notifications (matching Slide 5 Screen 3)
+            // Top Bar: Location & Notifications
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
@@ -171,18 +165,13 @@ fun ReceiverDashboardScreen(
                                 fontWeight = FontWeight.Black,
                                 color = TextPrimary
                             )
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = null,
-                                tint = TextPrimary
-                            )
                         }
                     }
 
                     IconButton(
                         onClick = {
                             coroutineScope.launch {
-                                snackbarHostState.showSnackbar("All listings in Jaipur verified via JWT.")
+                                snackbarHostState.showSnackbar("All listings in Jaipur.")
                             }
                         },
                         modifier = Modifier
@@ -200,7 +189,7 @@ fun ReceiverDashboardScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Search Bar with Filter Icon (matching Slide 5 Screen 3)
+            // Search Bar with Filter Icon
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -243,12 +232,12 @@ fun ReceiverDashboardScreen(
                 Spacer(modifier = Modifier.height(18.dp))
             }
 
-            // Promotional / Mission Banner (matching Slide 5 Screen 3)
+            // Promotional / Mission Banner
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F766E)) // Teal banner from PPT
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F766E))
                 ) {
                     Row(
                         modifier = Modifier
@@ -297,7 +286,7 @@ fun ReceiverDashboardScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // Section Header: "Nearby Donations", "View All" (matching Slide 5 Screen 3)
+            // Section Header: "Nearby Donations", "View All"
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
