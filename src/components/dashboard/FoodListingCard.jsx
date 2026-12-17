@@ -153,13 +153,21 @@ export const FoodListingCard = ({
 
           <div className="flex items-center gap-2">
             {item.status === 'AVAILABLE' && (
-              <button
-                onClick={() => onShowQr && onShowQr(item)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 text-xs cursor-pointer transition-all"
-              >
-                <QrCode className="w-3.5 h-3.5 text-slate-500" />
-                <span>QR Code</span>
-              </button>
+              <>
+                <button
+                  onClick={() => onShowQr && onShowQr(item)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 text-xs cursor-pointer transition-all"
+                >
+                  <QrCode className="w-3.5 h-3.5 text-slate-500" />
+                  <span>QR Code</span>
+                </button>
+                <button
+                  onClick={() => onStatusChange && onStatusChange(item.id, 'CANCELLED')}
+                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 font-semibold text-xs cursor-pointer transition-all"
+                >
+                  Cancel
+                </button>
+              </>
             )}
 
             {item.status === 'CLAIMED' && (
