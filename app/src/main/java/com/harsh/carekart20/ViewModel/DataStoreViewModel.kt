@@ -29,13 +29,22 @@ class DataStoreViewModel @Inject constructor(
             initialValue = null
         )
 
+    val userId : StateFlow<String?> =
+        dataStore.userId.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
     fun login(
-        userRole: String
+        userRole: String,
+        userId : String
     ) {
         viewModelScope.launch {
             dataStore.updateLoginState(
                 true,
-                userRole
+                userRole = userRole,
+                userId = userId
             )
         }
     }

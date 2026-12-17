@@ -1,12 +1,9 @@
 package com.harsh.carekart20.Screen.Components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material3.FloatingActionButton
@@ -22,13 +19,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.harsh.carekart20.ui.theme.EmeraldPrimary
 import com.harsh.carekart20.ui.theme.SurfaceWhite
-import com.harsh.carekart20.ui.theme.TextSecondary
 
 @Composable
 fun CareKartBottomBar(
     currentRoute: String,
-    onNavigate: (String) -> Unit,
-    onAddFoodClick: () -> Unit
+    onNavigate: (String) -> Unit
 ) {
     NavigationBar(
         containerColor = SurfaceWhite,
@@ -46,23 +41,25 @@ fun CareKartBottomBar(
             )
         )
 
-        // Center Action (+) Button matching Slide 5
-        NavigationBarItem(
-            icon = {
-                FloatingActionButton(
-                    onClick = onAddFoodClick,
-                    shape = CircleShape,
-                    containerColor = EmeraldPrimary,
-                    contentColor = SurfaceWhite,
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Food")
-                }
-            },
-            label = { Text("Add Food", fontSize = 10.sp) },
-            selected = false,
-            onClick = onAddFoodClick
-        )
+        // Center Action (+) Button matching
+        if (currentRoute == "donor_dashboard") {
+            NavigationBarItem(
+                icon = {
+                    FloatingActionButton(
+                        onClick = { onNavigate("add_food") },
+                        shape = CircleShape,
+                        containerColor = EmeraldPrimary,
+                        contentColor = SurfaceWhite,
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Food")
+                    }
+                },
+                label = { Text("Add Food", fontSize = 10.sp) },
+                selected = false,
+                onClick = { onNavigate("add_food") }
+            )
+        }
 
         NavigationBarItem(
             icon = { Icon(Icons.Default.PersonOutline, contentDescription = "Profile") },

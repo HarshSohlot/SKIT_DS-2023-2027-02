@@ -60,9 +60,9 @@ fun CareKartNavGraph(
                 onNavigateToRegister = {
                     navController.navigate(Screen.Register.route)
                 },
-                onLoginSuccess = { role ->
+                onLoginSuccess = { role,userId ->
                     currentUserRole = role
-                    dataStoreViewModel.login(role.name)
+                    dataStoreViewModel.login(role.name, userId)
                     if (role == UserRole.RECEIVER) {
                         navController.navigate(Screen.ReceiverDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
@@ -88,9 +88,9 @@ fun CareKartNavGraph(
                 onNavigateToLogin = {
                     navController.navigate(Screen.Login.route)
                 },
-                onRegisterSuccess = { role ->
+                onRegisterSuccess = { role,userId ->
                     currentUserRole = role
-                    dataStoreViewModel.login(role.name)
+                    dataStoreViewModel.login(role.name,userId)
                     if (role == UserRole.RECEIVER) {
                         navController.navigate(Screen.ReceiverDashboard.route) {
                             popUpTo(Screen.Welcome.route) { inclusive = true }
@@ -113,7 +113,7 @@ fun CareKartNavGraph(
             )
         }
 
-        // 5. Receiver Dashboard Screen (Slide 5 Screen 3)
+        // 5. Receiver Dashboard Screen
         composable(route = Screen.ReceiverDashboard.route) {
             ReceiverDashboardScreen(
                 onNavigateToProfile = {

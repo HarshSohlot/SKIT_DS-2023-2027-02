@@ -19,6 +19,8 @@ class Datastore(private val context: Context){
         val REFRESH_TOKEN = stringPreferencesKey(name = "refresh_token")
 
         val USER_ROLE = stringPreferencesKey(name = "user_role")
+
+        val USER_ID = stringPreferencesKey(name = "user_id")
     }
 
 
@@ -32,6 +34,12 @@ class Datastore(private val context: Context){
         .map {
             preferences ->
             preferences[USER_ROLE]
+        }
+
+    val userId : Flow<String?> = context.dataStore.data
+        .map {
+            preferences ->
+            preferences[USER_ID]
         }
 
     val access_token : Flow<String> = context.dataStore.data
@@ -48,16 +56,19 @@ class Datastore(private val context: Context){
 
     suspend fun updateLoginState(
         isLogin : Boolean,
-        userRole : String? = null
+        userRole : String? = null,
+        userId : String? = null
         ){
         context.dataStore.edit {
             preferences ->
             preferences[IS_LOGGED_IN] = isLogin
 
-            if(isLogin && userRole != null){
+            if(isLogin && userRole != null && userId != null){
                 preferences[USER_ROLE] = userRole
+                preferences[USER_ID] = userId
             }else if (!isLogin) {
                 preferences.remove(USER_ROLE)
+                preferences.remove(USER_ID)
             }
         }
     }
