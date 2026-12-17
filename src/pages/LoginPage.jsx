@@ -252,16 +252,12 @@ export const LoginPage = () => {
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Password
                 </label>
-                <a
-                  href="#forgot"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    alert('Password reset link will be sent to your registered email.');
-                  }}
+                <Link
+                  to="/forgot-password"
                   className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
                 >
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">

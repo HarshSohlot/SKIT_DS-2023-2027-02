@@ -197,18 +197,20 @@ export const FoodDataProvider = ({ children }) => {
 
   const [backendHealth, setBackendHealth] = useState({
     online: false,
+    aiOnline: false,
     checked: false,
     lastSync: null
   });
 
   useEffect(() => {
-    foodService.checkBackendHealth().then(async (status) => {
+    foodService.checkAllCoreServices().then(async (status) => {
       setBackendHealth({
-        online: status.online,
+        online: status.backendOnline,
+        aiOnline: status.aiOnline,
         checked: true,
-        lastSync: status.online ? new Date().toLocaleTimeString() : null
+        lastSync: status.checkedAt
       });
-      if (status.online) {
+      if (status.backendOnline) {
         const synced = await foodService.fetchDonations();
         if (synced.fromApi && Array.isArray(synced.data) && synced.data.length > 0) {
           setListings(synced.data);
@@ -256,19 +258,25 @@ export const FoodDataProvider = ({ children }) => {
     });
   };
 
-  // Manual or background sync from Spring Boot GET /public/testing
+  // Manual or background sync from Spring Boot GET /public/testing + AI Health check
   const syncFromBackend = async () => {
-    const res = await foodService.fetchDonations();
+    const [health, res] = await Promise.all([
+      foodService.checkAllCoreServices(),
+      foodService.fetchDonations()
+    ]);
+
+    setBackendHealth({
+      online: health.backendOnline,
+      aiOnline: health.aiOnline,
+      checked: true,
+      lastSync: health.checkedAt
+    });
+
     if (res.fromApi && Array.isArray(res.data) && res.data.length > 0) {
       setListings(res.data);
-      setBackendHealth({
-        online: true,
-        checked: true,
-        lastSync: new Date().toLocaleTimeString()
-      });
-      return { synced: true, count: res.data.length };
+      return { synced: true, count: res.data.length, health };
     }
-    return { synced: false, count: listings.length };
+    return { synced: false, count: listings.length, health };
   };
 
   const requestClaim = (claimRecord) => {

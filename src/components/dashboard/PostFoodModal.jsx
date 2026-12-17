@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { FOOD_DATABASE } from '../../data/foodDatabase';
 import { useFoodData } from '../../context/FoodDataContext';
-import { geocodeAddress, JAIPUR_LOCATIONS } from '../../services/mapService';
+import { geocodeAddress, geocodeSuggestions, JAIPUR_LOCATIONS } from '../../services/mapService';
 import { foodService } from '../../services/foodService';
 
 /**
@@ -40,6 +40,7 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
   // Geocoded coordinates state
   const [coords, setCoords] = useState({ lat: 26.8549, lng: 75.8243, label: 'Malviya Nagar, Jaipur' });
   const [verifyingAddress, setVerifyingAddress] = useState(false);
+  const [addressSuggestions, setAddressSuggestions] = useState([]);
   const [liveAiResult, setLiveAiResult] = useState(null);
   const [checkingAi, setCheckingAi] = useState(false);
 
@@ -136,12 +137,16 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
   const handleVerifyAddress = async () => {
     if (!formData.pickupLocation.trim()) return;
     setVerifyingAddress(true);
-    const result = await geocodeAddress(formData.pickupLocation);
+    const [result, suggestions] = await Promise.all([
+      geocodeAddress(formData.pickupLocation),
+      geocodeSuggestions(formData.pickupLocation)
+    ]);
     setCoords({
       lat: result.lat,
       lng: result.lng,
       label: `${result.label} (${result.source})`
     });
+    setAddressSuggestions(suggestions);
     setVerifyingAddress(false);
   };
 
@@ -497,6 +502,31 @@ export const PostFoodModal = ({ isOpen, onClose, onAddDonation, userAddress }) =
               <p className="text-[11px] text-slate-500 mt-1">
                 Pin Location: <strong className="text-slate-700">{coords.label}</strong>
               </p>
+
+              {addressSuggestions.length > 0 && (
+                <div className="mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase px-1 block">
+                    Matched Map Locations
+                  </span>
+                  {addressSuggestions.map((sug, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setFormData((prev) => ({ ...prev, pickupLocation: sug.label }));
+                        setCoords({ lat: sug.lat, lng: sug.lng, label: `${sug.label} (${sug.source})` });
+                        setAddressSuggestions([]);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 text-xs text-slate-700 flex items-center justify-between cursor-pointer transition-colors"
+                    >
+                      <span className="truncate">{sug.label}</span>
+                      <span className="text-[10px] font-mono text-emerald-700 shrink-0 ml-2">
+                        {sug.lat.toFixed(3)}, {sug.lng.toFixed(3)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

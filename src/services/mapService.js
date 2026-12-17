@@ -1,12 +1,13 @@
 import axios from 'axios';
 
 /**
- * CareKart External Map API Integration
- * Uses 100% Free OpenStreetMap Nominatim Geocoding, Reverse Geocoding & OSM Routing (Zero API Key Required).
+ * CareKart External Map API Integration (45% Milestone)
+ * Uses 100% Free OpenStreetMap Nominatim Geocoding, Reverse Geocoding & OSRM Public Routing (Zero API Key Required).
  */
 
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
+const OSRM_ROUTE_URL = 'https://router.project-osrm.org/route/v1/driving';
 
 // Verified Jaipur Geospatial Coordinates Cache (Fallback when offline or rate-limited)
 export const JAIPUR_LOCATIONS = {
@@ -61,7 +62,6 @@ export function resolveListingCoords(item = {}) {
 
   if (matchedKey) {
     const base = JAIPUR_LOCATIONS[matchedKey];
-    // Add slight deterministic micro-offset from item id so multiple pins in the same area don't stack identically
     const hash = (item.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     const offsetLat = ((hash % 7) - 3) * 0.0012;
     const offsetLng = (((hash * 3) % 7) - 3) * 0.0012;
@@ -118,6 +118,41 @@ export async function geocodeAddress(query) {
 }
 
 /**
+ * Fetch up to 4 Jaipur address suggestions via Free OpenStreetMap Nominatim API
+ */
+export async function geocodeSuggestions(query) {
+  const trimmed = (query || '').trim();
+  if (!trimmed) return [];
+
+  try {
+    const response = await axios.get(NOMINATIM_SEARCH_URL, {
+      params: {
+        q: trimmed.toLowerCase().includes('jaipur') ? trimmed : `${trimmed}, Jaipur, Rajasthan`,
+        format: 'json',
+        limit: 4,
+      },
+      timeout: 3500,
+    });
+
+    if (Array.isArray(response.data) && response.data.length > 0) {
+      return response.data.map((hit) => ({
+        lat: parseFloat(hit.lat),
+        lng: parseFloat(hit.lon),
+        label: hit.display_name.split(',').slice(0, 3).join(', '),
+        source: 'OpenStreetMap',
+      }));
+    }
+  } catch {
+    // Fall back to cached Jaipur areas
+  }
+
+  return Object.values(JAIPUR_LOCATIONS)
+    .filter((loc) => loc.label.toLowerCase().includes(trimmed.toLowerCase()))
+    .slice(0, 4)
+    .map((loc) => ({ ...loc, source: 'Jaipur Cache' }));
+}
+
+/**
  * Reverse geocode coordinates (lat, lng) into a readable place label via Free Nominatim Reverse API
  */
 export async function reverseGeocode(lat, lng) {
@@ -145,6 +180,48 @@ export async function reverseGeocode(lat, lng) {
   return {
     label: `Jaipur (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
     source: 'GPS Coordinates',
+  };
+}
+
+/**
+ * Fetch driving route polyline, road distance (km), and ETA (minutes)
+ * using the 100% Free OSRM Public Routing API (No API key required).
+ */
+export async function fetchDrivingRoute(fromLat, fromLng, toLat, toLng) {
+  try {
+    const url = `${OSRM_ROUTE_URL}/${fromLng},${fromLat};${toLng},${toLat}`;
+    const response = await axios.get(url, {
+      params: {
+        overview: 'full',
+        geometries: 'geojson',
+      },
+      timeout: 4500,
+    });
+
+    const route = response.data?.routes?.[0];
+    if (route && route.geometry?.coordinates) {
+      // OSRM GeoJSON uses [lng, lat]; Leaflet polylines expect [lat, lng]
+      const latLngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      return {
+        coordinates: latLngs,
+        distanceKm: Number((route.distance / 1000).toFixed(1)),
+        durationMins: Math.max(2, Math.round(route.duration / 60)),
+        source: 'OSRM Live Route',
+      };
+    }
+  } catch (err) {
+    console.warn('OSRM routing fallback triggered:', err.message);
+  }
+
+  const straightKm = calculateDistanceKm(fromLat, fromLng, toLat, toLng);
+  return {
+    coordinates: [
+      [fromLat, fromLng],
+      [toLat, toLng],
+    ],
+    distanceKm: straightKm,
+    durationMins: Math.max(3, Math.round(straightKm * 3.2)),
+    source: 'Estimated Direct Route',
   };
 }
 

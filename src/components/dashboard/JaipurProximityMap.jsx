@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import L from 'leaflet';
 import {
   Sparkles,
@@ -6,7 +6,9 @@ import {
   Search,
   Loader2,
   Crosshair,
-  ExternalLink
+  ExternalLink,
+  Route,
+  Clock
 } from 'lucide-react';
 import {
   DEFAULT_NGO_BASE,
@@ -15,12 +17,17 @@ import {
   reverseGeocode,
   getBrowserLocation,
   resolveListingCoords,
-  getOpenStreetMapDirectionsUrl
+  getOpenStreetMapDirectionsUrl,
+  fetchDrivingRoute
 } from '../../services/mapService';
 
 /**
- * Interactive Jaipur Proximity Map (25% External API Integration)
- * Powered by Free OpenStreetMap Tiles, Leaflet, Nominatim Search/Reverse API, and Browser GPS.
+ * Interactive Jaipur Proximity Map (45% External API Integration)
+ * Features:
+ * - Free OpenStreetMap Tiles & Leaflet
+ * - Nominatim Search & Click-on-Map Reverse Geocoding
+ * - Browser GPS Relocation
+ * - Free OSRM Driving Route Polyline & ETA Display
  */
 export const JaipurProximityMap = ({
   listings = [],
@@ -29,6 +36,9 @@ export const JaipurProximityMap = ({
 }) => {
   const [selectedRadius, setSelectedRadius] = useState(5);
   const [activePin, setActivePin] = useState(null);
+  const [routeInfo, setRouteInfo] = useState(null);
+  const [loadingRoute, setLoadingRoute] = useState(false);
+
   const [centerCoords, setCenterCoords] = useState(DEFAULT_NGO_BASE);
   const [areaSearch, setAreaSearch] = useState('');
   const [searchingArea, setSearchingArea] = useState(false);
@@ -38,8 +48,8 @@ export const JaipurProximityMap = ({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const routeLayerRef = useRef(null);
 
-  // Dynamically map all active listings from FoodDataContext onto real Jaipur coordinates
   const mapHubs = useMemo(() => {
     const sourceList = (listings || []).filter((l) => l.status !== 'COMPLETED');
     return sourceList.map((item) => {
@@ -63,7 +73,7 @@ export const JaipurProximityMap = ({
     [mapHubs, selectedRadius]
   );
 
-  // Initialize Leaflet Map once
+  // Initialize Leaflet Map once with Click-to-Relocate Reverse Geocoding
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
@@ -79,14 +89,34 @@ export const JaipurProximityMap = ({
     }).addTo(map);
 
     layerGroupRef.current = L.layerGroup().addTo(map);
+    routeLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
+
+    map.on('click', async (e) => {
+      const { lat, lng } = e.latlng;
+      setActivePin(null);
+      setRouteInfo(null);
+      setGeoStatus('Updating hub location...');
+      const rev = await reverseGeocode(lat, lng);
+      setCenterCoords({ lat, lng, name: rev.label });
+      setGeoStatus(`Moved via ${rev.source}`);
+    });
 
     return () => {
       map.remove();
       mapInstanceRef.current = null;
       layerGroupRef.current = null;
+      routeLayerRef.current = null;
     };
   }, []);
+
+  const handleLoadRoute = useCallback(async (hub) => {
+    if (!hub) return;
+    setLoadingRoute(true);
+    const route = await fetchDrivingRoute(centerCoords.lat, centerCoords.lng, hub.lat, hub.lng);
+    setRouteInfo(route);
+    setLoadingRoute(false);
+  }, [centerCoords.lat, centerCoords.lng]);
 
   // Re-draw markers and radius circle cleanly when listings, center, or radius change
   useEffect(() => {
@@ -129,14 +159,33 @@ export const JaipurProximityMap = ({
       const marker = L.marker([hub.lat, hub.lng], { icon: pinIcon }).addTo(group);
       marker.on('click', () => {
         setActivePin(hub);
+        handleLoadRoute(hub);
       });
     });
-  }, [centerCoords, selectedRadius, mapHubs, userLocation]);
+  }, [centerCoords, selectedRadius, mapHubs, userLocation, handleLoadRoute]);
+
+  // Draw OSRM live route polyline whenever routeInfo changes
+  useEffect(() => {
+    const routeLayer = routeLayerRef.current;
+    if (!routeLayer) return;
+    routeLayer.clearLayers();
+
+    if (routeInfo && Array.isArray(routeInfo.coordinates) && routeInfo.coordinates.length > 1) {
+      L.polyline(routeInfo.coordinates, {
+        color: '#059669',
+        weight: 4,
+        opacity: 0.85,
+        dashArray: routeInfo.source === 'OSRM Live Route' ? undefined : '8 6'
+      }).addTo(routeLayer);
+    }
+  }, [routeInfo]);
 
   const handleSearchArea = async (e) => {
     e.preventDefault();
     if (!areaSearch.trim()) return;
     setSearchingArea(true);
+    setActivePin(null);
+    setRouteInfo(null);
     const result = await geocodeAddress(areaSearch);
     setCenterCoords({
       lat: result.lat,
@@ -149,6 +198,8 @@ export const JaipurProximityMap = ({
 
   const handleUseMyGps = async () => {
     setLocatingGps(true);
+    setActivePin(null);
+    setRouteInfo(null);
     const pos = await getBrowserLocation();
     const rev = await reverseGeocode(pos.lat, pos.lng);
     setCenterCoords({
@@ -169,7 +220,7 @@ export const JaipurProximityMap = ({
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
               <Compass className="w-3 h-3 text-amber-600" />
-              <span>Free OpenStreetMap &amp; Nominatim API</span>
+              <span>OpenStreetMap, Nominatim &amp; OSRM Routing API</span>
             </span>
             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
               {geoStatus}
@@ -179,7 +230,7 @@ export const JaipurProximityMap = ({
             Jaipur Food Redistribution Proximity Map
           </h3>
           <p className="text-xs text-slate-500">
-            Active Hub: <strong className="text-slate-800">{centerCoords.name || userLocation}</strong> • Showing <strong>{filteredHubs.length} listings</strong> within <strong>{selectedRadius} km</strong>
+            Active Hub: <strong className="text-slate-800">{centerCoords.name || userLocation}</strong> • Showing <strong>{filteredHubs.length} listings</strong> within <strong>{selectedRadius} km</strong> (Click map to relocate hub)
           </p>
         </div>
 
@@ -237,29 +288,55 @@ export const JaipurProximityMap = ({
       <div className="relative w-full h-[420px] sm:h-[480px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner">
         <div ref={mapContainerRef} className="w-full h-full z-10" />
 
-        {/* Selected Hub Floating Preview Overlay */}
+        {/* Selected Hub Floating Preview Overlay with OSRM Route Info */}
         {activePin && (
-          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-84 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-[400] animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-88 bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-slate-200 text-slate-800 z-[400] animate-in fade-in slide-in-from-bottom-2 duration-200 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  {activePin.distanceText} away
-                </span>
-                <h4 className="font-black text-sm text-slate-900 mt-1">{activePin.title}</h4>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    {activePin.distanceText} straight
+                  </span>
+                  {loadingRoute ? (
+                    <span className="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> Routing...
+                    </span>
+                  ) : routeInfo ? (
+                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {routeInfo.distanceKm} km • ~{routeInfo.durationMins} mins
+                    </span>
+                  ) : null}
+                </div>
+
+                <h4 className="font-black text-sm text-slate-900 mt-1.5">{activePin.title}</h4>
                 <p className="text-xs text-slate-600 font-medium">
                   {activePin.donor} • {activePin.quantity}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">{activePin.location}</p>
               </div>
               <button
-                onClick={() => setActivePin(null)}
+                onClick={() => {
+                  setActivePin(null);
+                  setRouteInfo(null);
+                }}
                 className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            {routeInfo && (
+              <div className="px-2.5 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-100 text-[11px] text-emerald-800 font-semibold flex items-center justify-between">
+                <span className="flex items-center gap-1">
+                  <Route className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{routeInfo.source}</span>
+                </span>
+                <span>ETA ~{routeInfo.durationMins} mins</span>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
               <a
                 href={getOpenStreetMapDirectionsUrl(centerCoords.lat, centerCoords.lng, activePin.lat, activePin.lng)}
                 target="_blank"
@@ -267,7 +344,7 @@ export const JaipurProximityMap = ({
                 className="inline-flex items-center gap-1 text-slate-600 hover:text-emerald-700 font-bold text-[11px]"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Directions</span>
+                <span>Open Route</span>
               </a>
 
               <div className="flex items-center gap-2">
@@ -282,6 +359,7 @@ export const JaipurProximityMap = ({
                       listings.find((l) => l.id === activePin.id) || activePin;
                     if (onSelectListing) onSelectListing(matchedListing);
                     setActivePin(null);
+                    setRouteInfo(null);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-xs cursor-pointer transition-all"
                 >
@@ -302,6 +380,10 @@ export const JaipurProximityMap = ({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
             <span>Food Donor within {selectedRadius} km</span>
           </div>
+          <div className="flex items-center gap-2 font-semibold">
+            <span className="w-4 h-0.5 bg-emerald-600" />
+            <span>OSRM Pickup Route</span>
+          </div>
         </div>
       </div>
 
@@ -311,7 +393,10 @@ export const JaipurProximityMap = ({
           <button
             key={hub.id}
             type="button"
-            onClick={() => setActivePin(hub)}
+            onClick={() => {
+              setActivePin(hub);
+              handleLoadRoute(hub);
+            }}
             className="text-left p-3 rounded-2xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-amber-300 transition-all cursor-pointer flex items-center justify-between gap-2"
           >
             <div className="min-w-0">

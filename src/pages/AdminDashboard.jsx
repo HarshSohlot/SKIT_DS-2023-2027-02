@@ -26,7 +26,8 @@ import {
  * System Admin Control & Analytics Portal
  */
 export const AdminDashboard = () => {
-  const { metrics } = useFoodData();
+  const { metrics, backendHealth, syncFromBackend } = useFoodData();
+  const [checkingServices, setCheckingServices] = useState(false);
 
   const [activeTab, setActiveTab] = useState('analytics');
   const [searchTerm, setSearchTerm] = useState('');
@@ -509,10 +510,51 @@ export const AdminDashboard = () => {
               </p>
             </div>
 
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 flex items-center gap-1.5 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={async () => {
+                setCheckingServices(true);
+                await syncFromBackend();
+                setCheckingServices(false);
+              }}
+              className="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-1.5 rounded-full border border-emerald-200 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors"
+            >
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Monitoring Live Traffic</span>
-            </span>
+              <span>{checkingServices ? 'Checking Services...' : 'Refresh Service Health'}</span>
+            </button>
+          </div>
+
+          {/* Live Core & External API Health Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-400 uppercase">Spring Boot Core API</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5">/public &amp; /donor REST</p>
+              </div>
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${backendHealth?.online ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                {backendHealth?.online ? 'Connected' : 'Local Fallback'}
+              </span>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-400 uppercase">AI Shelf-Life API</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5">/api/predict-expiry</p>
+              </div>
+              <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${backendHealth?.aiOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                {backendHealth?.aiOnline ? 'Connected' : 'Calibrated Cache'}
+              </span>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-400 uppercase">Free Map &amp; Route API</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5">OSM + Nominatim + OSRM</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">
+                Active
+              </span>
+            </div>
           </div>
 
           <div className="bg-slate-950 rounded-3xl p-6 border border-slate-800 shadow-xl space-y-4 font-mono text-xs">
