@@ -53,3 +53,46 @@ public class ReceiverService {
         }
     }
 }
+
+
+public class ReceiverService {
+    @Autowired
+    private ReceiverRepository receiverRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder ;
+
+    // receiver registration
+    public boolean registerNewReceiver(ReceiverRegistrationDto receiverRegistrationDto) {
+        try {
+            Receiver receiver = new Receiver();
+
+            receiver.setReceiverId(receiverRegistrationDto.getReceiverId());
+            receiver.setPassword(passwordEncoder.encode(receiverRegistrationDto.getPassword()));
+            receiver.setReceiverName(receiverRegistrationDto.getReceiverName());
+            receiver.setPhoneNumber(receiverRegistrationDto.getPhoneNumber());
+            receiver.setEmail(receiverRegistrationDto.getEmail());
+            receiver.setLatitude(receiverRegistrationDto.getLatitude());
+            receiver.setLongitude(receiverRegistrationDto.getLongitude());
+            receiver.setAddress(receiverRegistrationDto.getAddress());
+            receiver.setReceiverType(receiverRegistrationDto.getReceiverType());
+            receiver.setRegistrationNumber(receiverRegistrationDto.getRegistrationNumber());
+            receiver.setOrganizationName(receiverRegistrationDto.getOrganizationName());
+
+            // Initialize receiver statistics
+            receiver.setRating(90);
+            receiver.setTotalDonationsReceived(0);
+            receiver.setCancelledDonationRequests(0);
+
+            receiverRepository.save(receiver);
+            return true;
+
+        } catch (DataAccessException e) {
+            log.error("Database error while registering receiver", e);
+
+            throw new UserRegistrationException(
+                    "Error registering receiver", e
+            );
+        }
+    }
+}
