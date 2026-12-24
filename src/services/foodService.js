@@ -3,8 +3,9 @@ import api from './api';
 import { resolveListingCoords } from './mapService';
 
 /**
- * CareKart Core REST API & AI Microservice Integration (25% Milestone)
- * Aligned to Spring Boot controllers (PublicController, DonorController) and Flask AI service (/api/predict-expiry).
+ * CareKart Core REST API & AI Microservice Integration (65% Milestone)
+ * Includes Spring Boot endpoints (/public, /donor, /receiver, /admin),
+ * AI Shelf-Life API (/api/predict-expiry), and live API telemetry event logging.
  */
 
 const AI_API_BASE_URL = import.meta.env.VITE_AI_API_BASE_URL || 'http://localhost:5000';
@@ -14,6 +15,31 @@ const UNIT_MAP = {
   kg: 'Kilogram',
   Packs: 'Packet',
 };
+
+let apiEventCounter = 900;
+const apiTelemetryLog = [];
+const telemetryListeners = new Set();
+
+export function recordApiEvent(type, text, status = 'LOCAL_SYNC') {
+  apiEventCounter += 1;
+  const entry = {
+    id: `API-${apiEventCounter}`,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    type,
+    text,
+    status,
+  };
+  apiTelemetryLog.unshift(entry);
+  if (apiTelemetryLog.length > 25) apiTelemetryLog.pop();
+  telemetryListeners.forEach((cb) => cb([...apiTelemetryLog]));
+  return entry;
+}
+
+export function subscribeApiEvents(listener) {
+  telemetryListeners.add(listener);
+  listener([...apiTelemetryLog]);
+  return () => telemetryListeners.delete(listener);
+}
 
 /**
  * Convert UI food donation object into Spring Boot FoodItemDto payload
@@ -70,58 +96,51 @@ export function fromBackendDonationRequest(req) {
 }
 
 export const foodService = {
-  /**
-   * Check Spring Boot server connectivity (GET /public/health/check)
-   */
   async checkBackendHealth() {
     try {
       const response = await api.get('/public/health/check', { timeout: 2500 });
+      recordApiEvent('HEALTH', 'GET /public/health/check — Spring Boot online', '200 OK');
       return { online: true, message: response.data };
     } catch {
+      recordApiEvent('HEALTH', 'GET /public/health/check — offline fallback active', 'LOCAL_SYNC');
       return { online: false, message: 'Local sync active' };
     }
   },
 
-  /**
-   * Check AI Microservice connectivity (GET /api/health)
-   */
   async checkAiServiceHealth() {
     try {
       const response = await axios.get(`${AI_API_BASE_URL}/api/health`, { timeout: 2500 });
+      recordApiEvent('AI_ML', 'GET /api/health — AI Shelf-Life Microservice online', '200 OK');
       return {
         online: true,
         model: response.data?.model || 'Random Forest Regressor',
-        r2Score: response.data?.r2_score || 0.9827
+        r2Score: response.data?.r2_score || 0.9827,
       };
     } catch {
+      recordApiEvent('AI_ML', 'GET /api/health — calibrated local estimator active', 'LOCAL_CACHE');
       return { online: false, model: 'Calibrated Fallback', r2Score: 0.97 };
     }
   },
 
-  /**
-   * Combined Core API & External Microservice Health Check
-   */
   async checkAllCoreServices() {
     const [backend, ai] = await Promise.all([
       this.checkBackendHealth(),
-      this.checkAiServiceHealth()
+      this.checkAiServiceHealth(),
     ]);
     return {
       backendOnline: backend.online,
       backendMessage: backend.message,
       aiOnline: ai.online,
       aiModel: ai.model,
-      checkedAt: new Date().toLocaleTimeString()
+      checkedAt: new Date().toLocaleTimeString(),
     };
   },
 
-  /**
-   * Fetch all public food listings from Spring Boot (GET /public/testing)
-   */
   async fetchDonations() {
     try {
       const response = await api.get('/public/testing', { timeout: 3500 });
       const rawList = Array.isArray(response.data) ? response.data : [];
+      recordApiEvent('FOOD_API', `GET /public/testing — loaded ${rawList.length} records`, '200 OK');
       return {
         fromApi: true,
         data: rawList.map(fromBackendDonationRequest),
@@ -131,39 +150,90 @@ export const foodService = {
     }
   },
 
-  /**
-   * Post new food donation request (POST /donor/post/donation/request)
-   */
   async createDonation(uiDonation) {
     const dtoPayload = toBackendFoodItemDto(uiDonation);
     try {
       const response = await api.post('/donor/post/donation/request', dtoPayload, {
         timeout: 4000,
       });
+      recordApiEvent('FOOD_API', `POST /donor/post/donation/request — ${uiDonation.title}`, '201 CREATED');
       return { synced: true, response: response.data, dtoPayload };
     } catch {
+      recordApiEvent('FOOD_API', `Queued ${uiDonation.title} (${dtoPayload.foodItemType}) locally`, 'LOCAL_SYNC');
       return { synced: false, dtoPayload };
     }
   },
 
-  /**
-   * Cancel/delete a donation request (DELETE /donor/delete/donation/request/{id})
-   */
   async cancelDonation(donationRequestId) {
     try {
       const response = await api.delete(`/donor/delete/donation/request/${donationRequestId}`, {
         timeout: 4000,
       });
+      recordApiEvent('FOOD_API', `DELETE /donor/delete/donation/request/${donationRequestId}`, '200 OK');
       return { synced: true, response: response.data };
     } catch {
+      recordApiEvent('FOOD_API', `Cancelled #${donationRequestId} locally`, 'LOCAL_SYNC');
       return { synced: false };
     }
   },
 
-  /**
-   * Query Core AI Shelf-Life Microservice (POST /api/predict-expiry)
-   * Falls back cleanly to calibrated local shelf-life model if Flask service is offline.
-   */
+  async claimDonation(foodId, claimRecord) {
+    try {
+      const response = await api.post(`/receiver/claim/donation/${foodId}`, claimRecord, {
+        timeout: 4000,
+      });
+      recordApiEvent('CLAIM', `POST /receiver/claim/donation/${foodId}`, '200 OK');
+      return { synced: true, response: response.data };
+    } catch {
+      recordApiEvent('CLAIM', `Claimed #${foodId} (${claimRecord.quantity}) locally`, 'LOCAL_SYNC');
+      return { synced: false };
+    }
+  },
+
+  async approveClaimRequest(claimId) {
+    try {
+      const response = await api.post(`/donor/approve/claim/${claimId}`, {}, { timeout: 4000 });
+      recordApiEvent('CLAIM', `POST /donor/approve/claim/${claimId}`, '200 OK');
+      return { synced: true, response: response.data };
+    } catch {
+      recordApiEvent('CLAIM', `Approved pickup claim ${claimId} locally`, 'LOCAL_SYNC');
+      return { synced: false };
+    }
+  },
+
+  async rejectClaimRequest(claimId) {
+    try {
+      const response = await api.post(`/donor/reject/claim/${claimId}`, {}, { timeout: 4000 });
+      recordApiEvent('CLAIM', `POST /donor/reject/claim/${claimId}`, '200 OK');
+      return { synced: true, response: response.data };
+    } catch {
+      recordApiEvent('CLAIM', `Declined pickup claim ${claimId} locally`, 'LOCAL_SYNC');
+      return { synced: false };
+    }
+  },
+
+  async completeHandover(claimId) {
+    try {
+      const response = await api.post(`/donor/complete/handover/${claimId}`, {}, { timeout: 4000 });
+      recordApiEvent('HANDOVER', `POST /donor/complete/handover/${claimId}`, '200 OK');
+      return { synced: true, response: response.data };
+    } catch {
+      recordApiEvent('HANDOVER', `Verified OTP handover for ${claimId} locally`, 'LOCAL_SYNC');
+      return { synced: false };
+    }
+  },
+
+  async verifyPartnerStatus(partnerId, status) {
+    try {
+      const response = await api.patch(`/admin/partners/${partnerId}`, { status }, { timeout: 4000 });
+      recordApiEvent('ADMIN', `PATCH /admin/partners/${partnerId} -> ${status}`, '200 OK');
+      return { synced: true, response: response.data };
+    } catch {
+      recordApiEvent('ADMIN', `Updated partner #${partnerId} status to ${status} locally`, 'LOCAL_SYNC');
+      return { synced: false };
+    }
+  },
+
   async predictShelfLife({ foodName, foodType, storageCondition, hoursSinceCooking, baseHours }) {
     try {
       const response = await axios.post(
@@ -188,6 +258,7 @@ export const foodService = {
 
       if (response.data?.success && response.data?.prediction) {
         const pred = response.data.prediction;
+        recordApiEvent('AI_ML', `POST /api/predict-expiry — ${foodName} (${pred.predicted_shelf_life_hours}h)`, '200 OK');
         return {
           hours: Number(pred.predicted_shelf_life_hours || baseHours || 5.0),
           confidence: '98.2%',
@@ -196,9 +267,10 @@ export const foodService = {
         };
       }
     } catch {
-      // Seamless local calculation fallback
+      // Seamless local fallback
     }
 
+    recordApiEvent('AI_ML', `Estimated shelf-life for ${foodName || 'Meal'} (${baseHours || 5.0}h)`, 'LOCAL_MODEL');
     return {
       hours: baseHours || 5.0,
       confidence: '97.2%',

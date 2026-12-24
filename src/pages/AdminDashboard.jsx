@@ -3,6 +3,7 @@ import { useFoodData } from '../context/FoodDataContext';
 import { DashboardLayout } from '../components/dashboard/DashboardLayout';
 import { StatCard } from '../components/dashboard/StatCard';
 import { MEDIA_ASSETS } from '../data/mediaAssets';
+import { foodService } from '../services/foodService';
 
 import {
   ShieldCheck,
@@ -26,7 +27,7 @@ import {
  * System Admin Control & Analytics Portal
  */
 export const AdminDashboard = () => {
-  const { metrics, backendHealth, syncFromBackend } = useFoodData();
+  const { metrics, backendHealth, apiLogs, syncFromBackend } = useFoodData();
   const [checkingServices, setCheckingServices] = useState(false);
 
   const [activeTab, setActiveTab] = useState('analytics');
@@ -108,15 +109,16 @@ export const AdminDashboard = () => {
     setManagedUsers(managedUsers.map((u) =>
       u.id === userId ? { ...u, status: 'VERIFIED' } : u
     ));
-    setAuditLogs([
+    foodService.verifyPartnerStatus(userId, 'VERIFIED');
+    setAuditLogs((prev) => [
       {
-        id: `LOG-${Date.now().toString().slice(-3)}`,
+        id: `LOG-${900 + prev.length}`,
         time: 'Just now',
         type: 'ADMIN',
         text: `Administrator verified registration for entity #${userId}`,
         status: 'SUCCESS'
       },
-      ...auditLogs
+      ...prev
     ]);
   };
 
@@ -124,6 +126,7 @@ export const AdminDashboard = () => {
     setManagedUsers(managedUsers.map((u) =>
       u.id === userId ? { ...u, status: 'FLAGGED' } : u
     ));
+    foodService.verifyPartnerStatus(userId, 'FLAGGED');
   };
 
   const handleExportCsv = () => {
@@ -565,7 +568,7 @@ export const AdminDashboard = () => {
             </div>
 
             <div className="space-y-3">
-              {auditLogs.map((log) => (
+              {[...(apiLogs || []), ...auditLogs].map((log) => (
                 <div
                   key={log.id}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-purple-500/50 transition-colors"

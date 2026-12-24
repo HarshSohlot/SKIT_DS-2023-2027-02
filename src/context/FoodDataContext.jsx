@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { foodService } from '../services/foodService';
+import { foodService, subscribeApiEvents } from '../services/foodService';
 import { resolveListingCoords } from '../services/mapService';
 
 /**
@@ -202,6 +202,15 @@ export const FoodDataProvider = ({ children }) => {
     lastSync: null
   });
 
+  const [apiLogs, setApiLogs] = useState([]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeApiEvents((events) => {
+      setApiLogs(events);
+    });
+    return unsubscribe;
+  }, []);
+
   useEffect(() => {
     foodService.checkAllCoreServices().then(async (status) => {
       setBackendHealth({
@@ -293,6 +302,7 @@ export const FoodDataProvider = ({ children }) => {
         return item;
       })
     );
+    foodService.claimDonation(claimRecord.foodId, claimRecord);
   };
 
   const approveClaim = (claimId) => {
@@ -317,6 +327,7 @@ export const FoodDataProvider = ({ children }) => {
         })
       );
     }
+    foodService.approveClaimRequest(claimId);
   };
 
   const rejectClaim = (claimId) => {
@@ -341,6 +352,7 @@ export const FoodDataProvider = ({ children }) => {
         })
       );
     }
+    foodService.rejectClaimRequest(claimId);
   };
 
   const updateClaimStatus = (claimId, newStatus) => {
@@ -364,6 +376,7 @@ export const FoodDataProvider = ({ children }) => {
           return l;
         })
       );
+      foodService.completeHandover(claimId);
     }
   };
 
@@ -394,6 +407,7 @@ export const FoodDataProvider = ({ children }) => {
         listings,
         claims,
         backendHealth,
+        apiLogs,
         syncFromBackend,
         addDonation,
         requestClaim,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useFoodData } from '../context/FoodDataContext';
 import { DashboardLayout } from '../components/dashboard/DashboardLayout';
@@ -7,6 +7,7 @@ import { ClaimFoodModal } from '../components/dashboard/ClaimFoodModal';
 import { ActiveClaimTracker } from '../components/dashboard/ActiveClaimTracker';
 import { JaipurProximityMap } from '../components/dashboard/JaipurProximityMap';
 import { MEDIA_ASSETS, getFoodImage } from '../data/mediaAssets';
+import { DEFAULT_NGO_BASE, calculateDistanceKm, resolveListingCoords } from '../services/mapService';
 
 import {
   Building2,
@@ -41,6 +42,7 @@ export const ReceiverDashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [urgencyFilter, setUrgencyFilter] = useState('ALL');
+  const [radiusFilter, setRadiusFilter] = useState('ALL');
 
   const [selectedFoodItem, setSelectedFoodItem] = useState(null);
 
@@ -75,7 +77,23 @@ export const ReceiverDashboard = () => {
     }
   ];
 
-  const filteredListings = nearbyListings.filter((item) => {
+  // Enrich each listing with real geodesic distance from receiver hub
+  const listingsWithDistance = useMemo(() => {
+    const hubLat = typeof user?.lat === 'number' ? user.lat : DEFAULT_NGO_BASE.lat;
+    const hubLng = typeof user?.lng === 'number' ? user.lng : DEFAULT_NGO_BASE.lng;
+
+    return nearbyListings.map((item) => {
+      const coords = resolveListingCoords(item);
+      const km = calculateDistanceKm(hubLat, hubLng, coords.lat, coords.lng);
+      return {
+        ...item,
+        numericDistanceKm: km,
+        distance: `${km} km`
+      };
+    });
+  }, [nearbyListings, user]);
+
+  const filteredListings = listingsWithDistance.filter((item) => {
     const matchesSearch =
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.donorName && item.donorName.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -87,7 +105,10 @@ export const ReceiverDashboard = () => {
     const matchesUrgency =
       urgencyFilter === 'ALL' ? true : item.urgency === urgencyFilter;
 
-    return matchesSearch && matchesCategory && matchesUrgency;
+    const matchesRadius =
+      radiusFilter === 'ALL' ? true : item.numericDistanceKm <= Number(radiusFilter);
+
+    return matchesSearch && matchesCategory && matchesUrgency && matchesRadius;
   });
 
   const availableCount = nearbyListings.filter((l) => l.status === 'AVAILABLE').length;
@@ -175,8 +196,8 @@ export const ReceiverDashboard = () => {
               </div>
             </div>
 
-            {/* Search Bar & Category Filters */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Search Bar, Category & Distance Radius Filters */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div className="sm:col-span-2 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
                 <input
@@ -196,8 +217,21 @@ export const ReceiverDashboard = () => {
                 >
                   <option value="ALL">All Categories</option>
                   <option value="Cooked Meal">Cooked Hot Meals</option>
-                  <option value="Bakery & Bread">Bakery & Breads</option>
-                  <option value="Dairy & Sweets">Dairy & Sweets</option>
+                  <option value="Bakery & Bread">Bakery &amp; Breads</option>
+                  <option value="Dairy & Sweets">Dairy &amp; Sweets</option>
+                </select>
+              </div>
+
+              <div>
+                <select
+                  value={radiusFilter}
+                  onChange={(e) => setRadiusFilter(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 focus:border-amber-500 text-xs sm:text-sm font-medium outline-hidden shadow-xs"
+                >
+                  <option value="ALL">All Distances</option>
+                  <option value="2">Within 2 km</option>
+                  <option value="5">Within 5 km</option>
+                  <option value="10">Within 10 km</option>
                 </select>
               </div>
             </div>
