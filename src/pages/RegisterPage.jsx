@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MEDIA_ASSETS } from '../data/mediaAssets';
+import { geocodeAddress, JAIPUR_LOCATIONS } from '../services/mapService';
 import {
   HeartHandshake,
   Mail,
@@ -14,7 +15,8 @@ import {
   ArrowRight,
   AlertCircle,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  Navigation
 } from 'lucide-react';
 
 export const RegisterPage = () => {
@@ -32,10 +34,14 @@ export const RegisterPage = () => {
     address: '',
     city: 'Jaipur',
     pincode: '302017',
+    latitude: 26.8295,
+    longitude: 75.8648,
     agreeTerms: true
   });
 
   const [loading, setLoading] = useState(false);
+  const [locatingAddr, setLocatingAddr] = useState(false);
+  const [pinStatus, setPinStatus] = useState('');
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
@@ -256,22 +262,72 @@ export const RegisterPage = () => {
             {/* Address & City */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Address / Landmark
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <MapPin className="w-4 h-4" />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Address / Landmark
+                  </label>
+                  <span className="text-[10px] font-mono text-emerald-700 font-semibold">
+                    {Number(formData.latitude).toFixed(4)}, {Number(formData.longitude).toFixed(4)}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      placeholder="Street, Area, Landmark"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    name="address"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="Street, Area, Landmark"
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:bg-white"
-                  />
+                  <button
+                    type="button"
+                    disabled={locatingAddr}
+                    onClick={async () => {
+                      if (!formData.address.trim()) return;
+                      setLocatingAddr(true);
+                      const res = await geocodeAddress(formData.address);
+                      setFormData((prev) => ({
+                        ...prev,
+                        latitude: res.lat,
+                        longitude: res.lng
+                      }));
+                      setPinStatus(`Pinned: ${res.label} (${res.source})`);
+                      setLocatingAddr(false);
+                    }}
+                    className="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                    title="Resolve map coordinates via OpenStreetMap"
+                  >
+                    {locatingAddr ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
+                    <span>Pin</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {['Jagatpura, Jaipur', 'Malviya Nagar, Jaipur', 'Mansarovar, Jaipur'].map((area) => (
+                    <button
+                      key={area}
+                      type="button"
+                      onClick={() => {
+                        const loc = JAIPUR_LOCATIONS[area];
+                        setFormData((prev) => ({
+                          ...prev,
+                          address: area,
+                          latitude: loc?.lat || prev.latitude,
+                          longitude: loc?.lng || prev.longitude
+                        }));
+                        setPinStatus(`Selected ${area}`);
+                      }}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 font-semibold cursor-pointer"
+                    >
+                      {area.split(',')[0]}
+                    </button>
+                  ))}
+                  {pinStatus && <span className="text-[10px] text-emerald-700 font-medium self-center ml-1">{pinStatus}</span>}
                 </div>
               </div>
 

@@ -59,6 +59,22 @@ const generateMockJwt = (user) => {
   return `${header}.${payload}.${signature}`;
 };
 
+export function decodeJwtPayload(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  try {
+    const [, payloadB64] = token.split('.');
+    return JSON.parse(atob(payloadB64));
+  } catch {
+    return null;
+  }
+}
+
+export function isTokenExpired(token) {
+  const decoded = decodeJwtPayload(token);
+  if (!decoded || !decoded.exp) return false;
+  return decoded.exp < Math.floor(Date.now() / 1000);
+}
+
 export const authService = {
   /**
    * Authenticate against Spring Boot POST /public/login (LoginRequestDto)
@@ -145,6 +161,8 @@ export const authService = {
     const isDonor = (registrationData.role || 'DONOR').toUpperCase() === 'DONOR';
     const generatedId = `USR-${Date.now().toString().slice(-5)}`;
     const defaultCoords = JAIPUR_LOCATIONS['Jagatpura, Jaipur'];
+    const resolvedLat = registrationData.latitude || defaultCoords.lat;
+    const resolvedLng = registrationData.longitude || defaultCoords.lng;
 
     const endpoint = isDonor ? '/public/register/donor' : '/public/register/receiver';
     const dtoPayload = isDonor
@@ -154,8 +172,8 @@ export const authService = {
           donorName: registrationData.name,
           phoneNumber: registrationData.phone || '+91 98765 43210',
           email: registrationData.email,
-          latitude: String(defaultCoords.lat),
-          longitude: String(defaultCoords.lng),
+          latitude: String(resolvedLat),
+          longitude: String(resolvedLng),
           address: registrationData.address || 'Jagatpura, Jaipur',
           landmark: 'Jaipur',
           donorType: 'REGISTERED_ORGANIZATION',
@@ -168,8 +186,8 @@ export const authService = {
           receiverName: registrationData.name,
           phoneNumber: registrationData.phone || '+91 98765 43210',
           email: registrationData.email,
-          latitude: String(defaultCoords.lat),
-          longitude: String(defaultCoords.lng),
+          latitude: String(resolvedLat),
+          longitude: String(resolvedLng),
           address: registrationData.address || 'Jagatpura, Jaipur',
           receiverType: 'NGO',
           registrationNumber: `NGO-${Date.now().toString().slice(-4)}`,
@@ -186,6 +204,8 @@ export const authService = {
       address: registrationData.address || 'Ramnagaria, Jagatpura, Jaipur',
       city: registrationData.city || 'Jaipur',
       pincode: registrationData.pincode || '302017',
+      lat: Number(resolvedLat),
+      lng: Number(resolvedLng),
       stats: { donations: 0, mealsProvided: 0, activeListings: 0 }
     };
 

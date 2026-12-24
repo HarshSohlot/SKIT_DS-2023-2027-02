@@ -211,6 +211,18 @@ export const JaipurProximityMap = ({
     setLocatingGps(false);
   };
 
+  const handleFitAllPins = () => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const points = [
+      [centerCoords.lat, centerCoords.lng],
+      ...mapHubs.map((h) => [h.lat, h.lng])
+    ];
+    if (points.length > 1) {
+      map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+    }
+  };
+
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden space-y-4 p-6">
 
@@ -263,6 +275,15 @@ export const JaipurProximityMap = ({
           >
             {locatingGps ? <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" /> : <Crosshair className="w-3.5 h-3.5 text-amber-600" />}
             <span>Use GPS</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleFitAllPins}
+            className="px-3 py-2 rounded-xl border border-slate-200 hover:border-emerald-400 bg-slate-50 hover:bg-emerald-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
+            title="Fit all Jaipur donor listings in view"
+          >
+            Fit Pins
           </button>
 
           <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100">
