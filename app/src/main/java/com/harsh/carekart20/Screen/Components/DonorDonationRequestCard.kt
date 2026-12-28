@@ -295,7 +295,7 @@ fun DonorDonationCard(
 }
 
 @Composable
-private fun InfoChip(
+fun InfoChip(
     text: String
 ) {
     Box(

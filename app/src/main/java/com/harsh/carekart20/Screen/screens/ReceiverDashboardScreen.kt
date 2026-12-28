@@ -48,9 +48,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.harsh.carekart20.Model.DonationRequest
+import com.harsh.carekart20.Model.Enum.DonationRequestStatus
+import com.harsh.carekart20.Model.Enum.FoodItemType
+import com.harsh.carekart20.Model.Enum.QuantityUnit
 import com.harsh.carekart20.Model.FoodDonation
+import com.harsh.carekart20.Model.FoodItem
 import com.harsh.carekart20.Screen.Components.CareKartBottomBar
 import com.harsh.carekart20.Screen.Components.FoodListingCard
+import com.harsh.carekart20.Screen.Components.ReceiverDonationRequestCard
 import com.harsh.carekart20.ui.theme.EmeraldContainer
 import com.harsh.carekart20.ui.theme.EmeraldPrimary
 import com.harsh.carekart20.ui.theme.SurfaceWhite
@@ -66,54 +72,97 @@ fun ReceiverDashboardScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    val donationsList = remember {
+    val donations = remember {
         mutableStateListOf(
-            FoodDonation(
-                id = "FOOD-01",
-                title = "Veg Biryani",
-                category = "Restaurant",
-                donorName = "Green Leaf Restaurant",
-                quantity = "4 Portions",
-                distance = "2 km away",
-                pickupLocation = "Malviya Nagar, Jaipur",
-                cookedTime = "Today, 6:00 PM",
-                predictedExpiryHours = 5.2f,
-                safetyScore = 94f,
-                status = "AVAILABLE"
+
+            // AVAILABLE
+            DonationRequest(
+                id = "mongo-101",
+                donationRequestId = "DON-101",
+                donorId = "DONOR-001",
+                foodItem = FoodItem(
+                    foodItemName = "Fresh Vegetable Biryani",
+                    foodItemType = FoodItemType.COOKED,
+                    quantity = 25,
+                    quantityUnit = QuantityUnit.values().first(),
+                    ingridientsList = listOf(
+                        "Rice", "Vegetables", "Spices"
+                    ),
+                    cookingTime = "2026-11-10T10:30:00",
+                    oilUsed = null,
+                    expiryTime = "2026-11-10T16:30:00",
+                    foodPicture = null
+                ),
+                donationRequestStatus = DonationRequestStatus.AVAILABLE,
+                claimedReceiverId = null
             ),
-            FoodDonation(
-                id = "FOOD-02",
-                title = "Dal Makhani",
-                category = "Hostel Mess",
-                donorName = "SKIT Campus Mess",
-                quantity = "6 Portions",
-                distance = "1.5 km away",
-                pickupLocation = "Jagatpura, Jaipur",
-                cookedTime = "Today, 5:30 PM",
-                predictedExpiryHours = 4.0f,
-                safetyScore = 90f,
-                status = "AVAILABLE"
+
+            // CLAIMED
+            DonationRequest(
+                id = "mongo-102",
+                donationRequestId = "DON-102",
+                donorId = "DONOR-001",
+                foodItem = FoodItem(
+                    foodItemName = "Dal Makhani & Roti",
+                    foodItemType = FoodItemType.COOKED,
+                    quantity = 40,
+                    quantityUnit = QuantityUnit.values().first(),
+                    ingridientsList = listOf(
+                        "Dal", "Butter", "Wheat", "Spices"
+                    ),
+                    cookingTime = "2026-11-10T11:00:00",
+                    oilUsed = null,
+                    expiryTime = "2026-11-10T17:00:00",
+                    foodPicture = null
+                ),
+                donationRequestStatus = DonationRequestStatus.CLAIMED,
+                claimedReceiverId = "RECEIVER-001"
             ),
-            FoodDonation(
-                id = "FOOD-03",
-                title = "Mixed Veg Curry",
-                category = "Event Catering",
-                donorName = "Jaipur Celebrations Hall",
-                quantity = "5 Portions",
-                distance = "3 km away",
-                pickupLocation = "Tonk Road, Jaipur",
-                cookedTime = "Today, 7:00 PM",
-                predictedExpiryHours = 6.5f,
-                safetyScore = 96f,
-                status = "AVAILABLE"
+
+            // COMPLETED
+            DonationRequest(
+                id = "mongo-103",
+                donationRequestId = "DON-103",
+                donorId = "DONOR-001",
+                foodItem = FoodItem(
+                    foodItemName = "Packed Meal Boxes",
+                    foodItemType = FoodItemType.PACKED,
+                    quantity = 20,
+                    quantityUnit = QuantityUnit.values().first(),
+                    ingridientsList = listOf(
+                        "Rice", "Dal", "Vegetables"
+                    ),
+                    cookingTime = "2026-11-10T09:00:00",
+                    oilUsed = null,
+                    expiryTime = "2026-11-10T21:00:00",
+                    foodPicture = null
+                ),
+                donationRequestStatus = DonationRequestStatus.COMPLETED,
+                claimedReceiverId = "RECEIVER-002"
+            ),
+
+            // CANCELLED
+            DonationRequest(
+                id = "mongo-104",
+                donationRequestId = "DON-104",
+                donorId = "DONOR-001",
+                foodItem = FoodItem(
+                    foodItemName = "Fresh Vegetable Pulao",
+                    foodItemType = FoodItemType.COOKED,
+                    quantity = 15,
+                    quantityUnit = QuantityUnit.values().first(),
+                    ingridientsList = listOf(
+                        "Rice", "Vegetables"
+                    ),
+                    cookingTime = "2026-11-09T14:00:00",
+                    oilUsed = null,
+                    expiryTime = "2026-11-09T19:00:00",
+                    foodPicture = null
+                ),
+                donationRequestStatus = DonationRequestStatus.CANCELLED,
+                claimedReceiverId = "RECEIVER-003"
             )
         )
-    }
-
-    val filteredList = donationsList.filter {
-        it.title.contains(searchQuery, ignoreCase = true) ||
-        it.category.contains(searchQuery, ignoreCase = true) ||
-        it.donorName.contains(searchQuery, ignoreCase = true)
     }
 
     Scaffold(
@@ -286,41 +335,15 @@ fun ReceiverDashboardScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // Section Header: "Nearby Donations", "View All"
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Nearby Donations",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "View All",
-                        fontSize = 13.sp,
-                        color = EmeraldPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
             // Food Items Feed
-            items(filteredList) { donation ->
-                FoodListingCard(
-                    donation = donation,
-                    onClaimClick = { item ->
-                        val index = donationsList.indexOfFirst { it.id == item.id }
-                        if (index != -1) {
-                            donationsList[index] = donationsList[index].copy(status = "CLAIMED")
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Claim request sent for ${item.title} (${item.quantity})")
-                            }
-                        }
+            items(donations) { donation ->
+                ReceiverDonationRequestCard(
+                    donationRequest = donation,
+                    onClaimClick = {
+                        // todo -- -- api integration
+                    },
+                    onDetailsClick = {
+
                     }
                 )
             }
